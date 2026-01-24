@@ -2,6 +2,8 @@
  * ~ATOM MOLECULE FORM FIELD~
  */
 
+
+
 //###[ IMPORTS ]########################################################################################################
 
 import {AbstractPattern} from 'pattern-lab/abstract-pattern';
@@ -23,8 +25,8 @@ class MoleculeFormField extends AbstractPattern {
 
 	constructor(app, element){
 		super(app, element);
-		// this._app
-		// this._element
+
+		console.info(`MoleculeFormField: ${this._element.querySelector('input').name} initialized.`);
 	}
 
 }

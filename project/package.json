@@ -1,32 +1,27 @@
 {
-	"name" : "pattern-lab-basic-setup",
-	"description" : "use this project as a starting point for new pattern lab projects",
-	"author" : "Sebastian Schlapkohl",
-	"version" : "1.0.0",
-	"private" : true,
-	"license" : "MIT",
-
-	"type" : "module",
-
-	"browserslist" : [
-		"Chrome >= 100",
-		"ChromeAndroid >= 100",
-		"Android >= 100",
-		"Edge >= 100",
-		"Safari >= 15",
-		"iOS >= 15",
-		"Firefox >= 100",
-		"Opera >= 90"
+	"name": "pattern-lab-basic-setup",
+	"description": "use this project as a starting point for new pattern lab projects",
+	"author": "Sebastian Schlapkohl",
+	"version": "1.0.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"browserslist": [
+		"Chrome >= 110",
+		"ChromeAndroid >= 110",
+		"Android >= 110",
+		"Edge >= 110",
+		"Safari >= 16",
+		"iOS >= 16",
+		"Firefox >= 110"
 	],
-
-	"scripts" : {
-		"start" : "nodemon tasks.js --task=start --project=$PROJECT --environment=$ENVIRONMENT --host=$HOST --port=$PORT --protocol=$PROTOCOL --devdomain=$DEVDOMAIN | yarn run roarr pretty-print",
-		"build" : "node tasks.js --task=build --project=$PROJECT --environment=$ENVIRONMENT | yarn run roarr pretty-print",
-		"download_dummyimages" : "node tasks.js --task=download_dummyimages --project=$PROJECT --environment=$ENVIRONMENT | yarn run roarr pretty-print"
+	"scripts": {
+		"start": "nodemon tasks.js --task=start --project=$PROJECT --environment=$ENVIRONMENT --host=$HOST --port=$PORT --protocol=$PROTOCOL --devdomain=$DEVDOMAIN | yarn run roarr pretty-print",
+		"build": "node tasks.js --task=build --project=$PROJECT --environment=$ENVIRONMENT | yarn run roarr pretty-print",
+		"download_dummyimages": "node tasks.js --task=download_dummyimages --project=$PROJECT --environment=$ENVIRONMENT | yarn run roarr pretty-print"
 	},
-
-	"nodemonConfig" : {
-		"watch" : [
+	"nodemonConfig": {
+		"watch": [
 			"tasks.js",
 			"patternlab-config.json",
 			"alter-twig.php",
@@ -35,32 +30,30 @@
 			"source/_data/*.json"
 		]
 	},
-
-	"devDependencies" : {
-		"@pattern-lab/cli" : "~6.1.0",
-		"@pattern-lab/core" : "~6.1.0",
-		"@pattern-lab/uikit-workshop" : "~6.1.0",
-		"@roarr/cli" : "~5.12.4",
-		"browser-sync": "~3.0.3",
-		"browserslist" : "~4.24.2",
-		"browserslist-to-esbuild" : "~2.1.1",
-		"compression" : "~1.7.4",
-		"core-js" : "~3.38.1",
-		"del" : "~8.0.0",
-		"esbuild" : "~0.24.0",
-		"nodemon" : "~3.1.7",
-		"outdent" : "~0.8.0",
-		"postcss" : "~8.4.47",
-		"postcss-preset-env" : "~10.0.8",
-		"roarr" : "~7.21.1",
-		"sass-embedded" : "~1.80.4",
-		"tasuku" : "~2.0.1",
-		"twing" : "~7.0.0",
-		"watcher" : "~2.3.1",
-		"yargs" : "~17.7.2"
+	"devDependencies": {
+		"@pattern-lab/cli": "~6.1.0",
+		"@pattern-lab/core": "~6.1.0",
+		"@pattern-lab/uikit-workshop": "~6.1.0",
+		"@roarr/cli": "~5.12.4",
+		"browser-sync": "~3.0.4",
+		"browserslist": "~4.28.1",
+		"browserslist-to-esbuild": "~2.1.1",
+		"compression": "~1.8.1",
+		"core-js": "~3.48.0",
+		"del": "~8.0.1",
+		"esbuild": "~0.27.2",
+		"nodemon": "~3.1.11",
+		"outdent": "~0.8.0",
+		"postcss": "~8.5.6",
+		"postcss-preset-env": "~11.1.1",
+		"roarr": "~7.21.4",
+		"sass-embedded": "~1.97.3",
+		"tasuku": "~2.0.5",
+		"twing": "~7.2.2",
+		"watcher": "~2.3.1",
+		"yargs": "~17.7.2"
 	},
-
-	"dependencies" : {
+	"dependencies": {
 		"@client/normalize.css": "npm:@csstools/normalize.css@12.1.1"
 	}
 }

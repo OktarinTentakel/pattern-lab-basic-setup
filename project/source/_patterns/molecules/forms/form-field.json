@@ -3,6 +3,7 @@
 		"text" : "Label"
 	},
 	"input" : {
+		"name" : "field",
 		"placeholder" : "Placeholder"
 	}
 }

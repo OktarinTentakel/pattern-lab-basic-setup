@@ -2,7 +2,7 @@
 
 const
 	{createFunction, createEmbedNode} = require('twing'),
-	{parseArguments} = require('twing/dist/cjs/lib/tag-handler/include.js'),
+	{parseArguments} = require('twing/cjs/lib/tag-handler/include'),
 	{Token} = require('twig-lexer')
 ;
 

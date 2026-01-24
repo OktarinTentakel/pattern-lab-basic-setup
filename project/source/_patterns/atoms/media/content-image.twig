@@ -2,6 +2,8 @@
 	~ATOM CONTENT IMAGE~
 #}
 
+
+
 {% if _default_ and (get_type(_default_) == 'string') %}
 	{% set _default_ = content_image(_default_) %}
 	{% set alt = _default_.alt %}

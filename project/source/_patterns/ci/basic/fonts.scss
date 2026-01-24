@@ -2,15 +2,14 @@
  * ~CI COLORS~
  */
 
+
+
+@use 'env/defines';
 @use 'global/typography';
 
 
 
-$__ENVIRONMENT__: 'dev' !default;
-
-
-
-@if( $__ENVIRONMENT__ != 'prod' ) {
+@if( defines.$C__ENVIRONMENT__ != 'prod' ) {
 	.ci-fonts {
 		.font {
 			&.hack-regular {

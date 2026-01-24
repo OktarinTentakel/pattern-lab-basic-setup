@@ -23,7 +23,7 @@ import Watcher from 'watcher';
 
 //###[ CONFIGS ]########################################################################################################
 
-import patternLabConfig from './patternlab-config.json' assert {type : 'json'};
+import patternLabConfig from './patternlab-config.json' with {type : 'json'};
 
 
 
@@ -98,7 +98,7 @@ const
 		nodePaths : JS_INCLUDE_PATHS,
 		target : browserslistToEsbuild(),
 		define : {
-			__ENVIRONMENT__ : `'${ENVIRONMENT}'`
+			C__ENVIRONMENT__ : `'${ENVIRONMENT}'`
 		},
 		bundle : true,
 		minify : true,
@@ -369,7 +369,7 @@ function buildStyles(message=null){
 		const
 			entrySource = fs.readFileSync(path.resolve(patternLabConfig.paths.includes.styles, 'index.scss'), 'utf8'),
 			result = sass.compileString(
-				`$__ENVIRONMENT__: ${ENVIRONMENT};\n${entrySource}`,
+				`$C__ENVIRONMENT__: ${ENVIRONMENT};\n${entrySource}`,
 				SASS_CONFIG
 			)
 		;

@@ -9,9 +9,9 @@ by Sebastian Schlapkohl
 
 What is this?
 -------------
-Starting a new pattern lav is tedious. It seemingly involves 321 steps, starting with docker setup, getting
+Starting a new Pattern Lab is tedious. It seemingly involves 321 steps, starting with docker setup, getting
 the dependencies together, thinking about a task runner, source compilation, watchers, a dev server, logging,
-and so on and so forth. Not even mentioning reading docs for a day to find sane defaults configs for everything.
+and so on and so forth. Not even mentioning reading docs for a day to find sane default configs for everything.
 
 This project aims to provide you with a complete setup, bundling all necessary things for modern static web
 development, aiming at industry standard CMS, while also providing some demo content to use as a starting point
@@ -19,35 +19,35 @@ for your own project.
 
 
 
-What is a pattern lab?
+What is a Pattern Lab?
 ----------------------
-A [pattern lab](https://patternlab.io/) is a browsable collection of UI components, which can be used to build a
+A [Pattern Lab](https://patternlab.io/) is a browsable collection of UI components, which can be used to build a
 website or web application.
 
-Usually a pattern lab is built according to [atomic design](http://atomicdesign.bradfrost.com/) principles and consists
+Usually a Pattern Lab is built according to [atomic design](http://atomicdesign.bradfrost.com/) principles and consists
 of atoms, molecules, organisms, which, in turn, are used to build templates and pages.
 
-These categories are presented as such in the pattern lab, and thereby describe a way of building a website
-using reusable and recombinable elements of rising complexity. Additionally, the pattern lab is a place for
+These categories are presented as such in the Pattern Lab, and thereby describe a way of building a website
+using reusable and recombinable elements of rising complexity. Additionally, the Pattern Lab is a place for
 documentation, manual as well as automatically generated things like an element hierarchy.
 
-Originally, the pattern lab was never meant to produce production-ready code, but in practice, at least the compiled
-JS and CSS is written for production use, while the templates remain a blueprint for CMS-implementations. To stay
-close to most industry standards, we chose Twig as the templating engine here, since this dialect is
-wide-spread in many implementations.
+Originally, the Pattern Lab was never meant to produce production-ready code, but in practice, at least the compiled
+JS and CSS are written for production use, while the templates remain a blueprint for CMS-implementations. To stay
+close to most industry standards, we chose Twig as the templating engine here since this dialect is
+widespread in many implementations.
 
-Data is represented as JSON files in pattern lab, allowing for modelling pattern-consumable data in a way,
+Data is represented as JSON files in Pattern Lab, allowing for modeling pattern-consumable data in a way
 that backend developers can easily understand and adapt, while also offering the possibility to easily define
-pattern variants in the pattern lab, by just defining different data files, using the same template.
+pattern variants in the Pattern Lab, by just defining different data files, using the same template.
 
-Style and script languages are not really part of the pattern lab idea, but since we aim to provide
+Style and script languages are not really part of the Pattern Lab idea, but since we aim to provide
 production-ready code in this regard, we decided on ES6 and SCSS as dialects using
 [Esbuild](https://esbuild.github.io/) and [Dart-Sass](https://sass-lang.com/), which can easily be switched to
 TypeScript and indented Syntax if needed (or removed).
 
 
 
-How do I start my own pattern lab based on this?
+How do I start my own Pattern Lab based on this?
 ------------------------------------------------
 1. Copy/fork this repo.
 2. Edit `docker-compose.yml`.
@@ -59,15 +59,16 @@ How do I start my own pattern lab based on this?
    - add the browserslist you want to compile for
 4. Edit `patternlab-config.json`
    - add your project's breakpoints to `ishViewportRange`
-   - change options accoring to [documentation](https://patternlab.io/docs/editing-the-configuration-options/),
+   - change options according to [documentation](https://patternlab.io/docs/editing-the-configuration-options/),
      but keep an eye out for comments for values you should not change
 5. Edit `app/env/defines.js`
    - change `PROJECT_NAME` to your project's name
-   - change `PROJECT_PREFIX` to a technical prefix for your project,
-     which will be used for constants and storage names
+   - change `PROJECT_NAMESPACE` to a technical namespace for your project,
+     which will be used for constants, storage names and everything needing to be globally unique;
+     the namespace is in lower snake-case and will be converted to other versions automatically
 6. Maybe base your readme on this file, but be careful to remove all the stuff that is not relevant to your project
    and adapt the project naming and description
-7. Rework demo patterns into something representative for your project.
+7. Rework demo patterns into something representative of your project.
 
 
 
@@ -89,7 +90,7 @@ and run
 
 This should download all necessary images and create our containers.
 
-Afterwards, install dependencies with
+Afterward, install dependencies with
 
 ```bash
 ./bin/install.sh
@@ -99,9 +100,9 @@ which should install all packages defined in `package.json` and fill the project
 this step is not really necessary, because `install` gets called automatically on "start" and "build", but it's good
 to understand what's happening here.
 
-The repo consist of two code levels:
+The repo consists of two code levels:
 - the "host" level, which is everything above `/project`, which defines the IDE and host context
-- and the  "project" level, which is everything inside `/project`, which gets mounted into the container and
+- and the "project" level, which is everything inside `/project`, which gets mounted into the container and
   contains all the actual project files and code; this is where you write code and docker does its thing
 
 
@@ -114,13 +115,13 @@ To start the development environment, use
 ./bin/start.sh
 ```
 
-which should start the container(s) via `docker compose` providing a built pattern lab with a running dev server
+which should start the container(s) via `docker compose` providing a built Pattern Lab with a running dev server
 and file watchers being active, that trigger reloads on file changes.
 
-The pattern lab is automatically started in "incremental" mode, which means, that everything get built cleanly
-once on startup and from then on, we only try to build things, that actually changed.
+The Pattern Lab is automatically started in "incremental" mode, which means that everything gets built cleanly
+once on startup, and from then on, we only try to build things that actually changed.
 
-After startup, the patternlab should be available at
+After startup, the Pattern Lab should be available at
 
 ```
 https://pattern-lab-basic-setup.local-development.com
@@ -134,10 +135,10 @@ Make sure to add this domain to your hosts file
 127.0.0.1    pattern-lab-basic-setup.local-development.com
 ```
 
-and restart your browser afterwards to make this change take effect.
+and restart your browser afterward to make this change take effect.
 
 Hint: since we are using a *self-signed certificate*, you will see a warning screen on first access, which you have
-to skip in order to load the pattern lab.
+to skip to load the Pattern Lab.
 
 
 
@@ -148,7 +149,7 @@ Terminate execution with `CTRL+C` in the terminal window, where the container is
 Sometimes using `CTRL+C` might result in an "abort" error message, in that case, to really
 stop the process, use `docker compose stop`.
 
-In order to get a shell on the running container, run
+To get a shell on the running container, execute
 
 ```bash
 ./bin/ssh.sh
@@ -166,14 +167,14 @@ To start the container and enter the shell thereafter, use
 
 ### Scripts
 
-We have prepared all basic project actions as  shell scripts in `/bin`.
+We have prepared all basic project actions as shell scripts in `/bin`.
 You may add a `/bin/local` folder for testing things locally. This folder will not be checked in.
 
 
 
 ### Managing dependencies
 
-To add a dependency use either `./bin/ssh.sh` or `./bin/shell.sh` to open a bash in the app container and
+To add a dependency, use either `./bin/ssh.sh` or `./bin/shell.sh` to open a bash in the app container and
 simply add the dependency directly with yarn:
 
 ```bash
@@ -182,7 +183,7 @@ yarn add mypackagename --dev
 
 This will automatically update `node_modules`, `package.json` and all lock files.
 
-If other people have added dependencies, don't worry starting the project automatically checks dependencies
+If other people have added dependencies, don't worry, starting the project automatically checks dependencies
 and updates if necessary. If you'd like to trigger an update manually, use
 
 ```bash
@@ -196,30 +197,30 @@ Always check and adapt your version definition strings in `package.json` after a
   which gets shipped to the client, such as postcss, terser, esbuild, etc.
 - use fixed versions for client packages, that are delivered to the client directly, these should not change in any
   way if you did not plan for it, because this might break your app on the client side
-  (it might also be a good idea to used fixed versions for things that are central to the project and are not
-  easily tested or might include client code somewhere hidden, such as the pattern lab packages themselves)
+  (it might also be a good idea to use fixed versions for things that are central to the project and are not
+  easily tested or might include client code somewhere hidden, such as the Pattern Lab packages themselves)
 
 
 
 ### @client package separation
 
-It may be a good idea, to generally split node and client packages up.
+It may be a good idea to generally split node and client packages up.
 
 Why?
 
 Client packages are delivered directly to the client and are executed and interpreted on the user's machine.
 So, these packages have a different set of rules applying to them.
 
-For example: it is not really clever to give client packages an approximate version, like a normal node dependency
+For example, it is not really clever to give client packages an approximate version, like a normal node dependency
 using `^` or `~`, because every minor change in a client package may affect all receiving clients after a reevaluation
-of NPM versions. This is a nightmare, because this means, that, at undetermined points in time, all cross-browser
-testing you did may be invalid and since you are not seeing everything while developing all the time, your app may
+of NPM versions. This is a nightmare because this means that, at undetermined points in time, all cross-browser
+tests you did may be invalid, and since you are not seeing everything while developing all the time, your app may
 fall apart on certain devices, without you knowing.
 
 Another problem is the sharing of packages between dev/build/hosting and frontend/client.
 
 Let's say both use lodash or q promises: both have to agree on the exact same version, that should not be changed
-frequently because of the aforementioned problems. That is very unpractical for both usages and each should be able to
+frequently because of the aforementioned problems. That is very unpractical for both usages, and each should be able to
 use the version fitting its purpose, since they are used for different things on very different machines, even if it is
 the same package under the hood.
 
@@ -243,12 +244,12 @@ So, I propose to generally use an alias location for client packages, such as th
 
 ### Dummy Images
 
-To create self-documenting pattern images we automatically create dummy images to use in patterns in a default format.
+To create self-documenting pattern images, we automatically create dummy images to use in patterns in a default format.
 These are discernible per breakpoint by their background color and should contain all necessary information about their
 size (dimensions) and aspect ratio as text on the image itself. By doing this every element tells all interested parties
 how to produce a content image for a specific location.
 
-To use dummy images they have to be created/downloaded beforehand.
+To use dummy images, they have to be created/downloaded beforehand.
 
 To add a new image type, define the new type in `patternlab-config.json` under `additions.dummyImages.configs`.
 
@@ -321,11 +322,11 @@ What we did here:
 
 We wrote twig helpers to automatically handle dummy images transparently.
 
-Both JSONs are valid, but if the helper function gets a string as the parameter it automatically builds a JSON
+Both JSONs are valid, but if the helper function gets a string as the parameter, it automatically builds a JSON
 of the second type with the standard format for dummy images and returns this, whereas if the parameter is not a
-string it will be used as-is.
+string, it will be used as-is.
 
-By doing this, we can define a dummy image type using a unique name and afterwards just reference the image
+By doing this, we can define a dummy image type using a unique name and afterward just reference the image
 by name, while also keeping the possibility to actually use content images and manually defined images at the same place
 without having to alter the template.
 
@@ -376,7 +377,7 @@ After these changes, don't forget to `./bin/create.sh` and to `./bin/install.sh`
 
 #### Handlebars
 
-Switching to Handlebars is very straightforward, since it is a core dependency of pattern lab and installed and
+Switching to Handlebars is very straightforward, since it is a core dependency of Pattern Lab and installed and
 active as an engine anyway:
 
 Just remove all other engines from `patternlab-config.json` and you should be good to go.
@@ -388,10 +389,10 @@ Optionally, you can remove the Node Twig engine from `package.json` as well.
 Building and deployment
 -----------------------
 
-### For the pattern lab itself
+### For the Pattern Lab itself
 
-To generate the static artifact of the pattern lab itself in `/public`, which can be statically hosted anywhere
-and contains the complete pattern lab as a website, use
+To generate the static artifact of the Pattern Lab itself in `/public`, which can be statically hosted anywhere
+and contains the complete Pattern Lab as a website, use
 
 ```bash
 ./bin/build.sh
@@ -401,7 +402,7 @@ and contains the complete pattern lab as a website, use
 
 ### For production
 
-The generate production-ready assets for a CMS in `/public`, use
+To generate production-ready assets for a CMS in `/public`, use
 
 ```bash
 ./bin/build-production.sh

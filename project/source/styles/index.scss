@@ -1,6 +1,7 @@
 //###[ ENVIRONMENT ]####################################################################################################
 
-$__ENVIRONMENT__: 'dev' !default;
+$C__ENVIRONMENT__: 'dev' !default;
+@use 'env/defines' with ($C__ENVIRONMENT__: $C__ENVIRONMENT__);
 
 
 
@@ -19,10 +20,10 @@ $__ENVIRONMENT__: 'dev' !default;
 
 //---( PATTERN LAB ONLY STYLES )---
 
-@use 'pattern-lab/pattern-scaffolding' with ($__ENVIRONMENT__: $__ENVIRONMENT__);
+@use 'pattern-lab/pattern-scaffolding';
 
-@use 'ci/basic/colors' with ($__ENVIRONMENT__: $__ENVIRONMENT__);
-@use 'ci/basic/fonts' with ($__ENVIRONMENT__: $__ENVIRONMENT__);
+@use 'ci/basic/colors';
+@use 'ci/basic/fonts';
 
 //---( / )---
 

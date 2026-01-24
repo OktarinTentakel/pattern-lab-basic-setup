@@ -2,6 +2,8 @@
  * ~APP~
  */
 
+
+
 //###[ IMPORTS ]########################################################################################################
 
 import {Config} from 'env/config.js';
@@ -88,7 +90,7 @@ class App {
 			//setLogLevel('warn');
 		} else {
 			console.info(`###( ${PROJECT_NAME} started )###`);
-			console.info('###> Environment:', __ENVIRONMENT__);
+			console.info('###> Environment:', C__ENVIRONMENT__);
 			console.info('###> Config:');
 			console.info(`${JSON.stringify(
 				Array.from(Config.get().entries()).reduce(
@@ -118,7 +120,7 @@ class App {
 
 	#initPatterns(){
 		const scaffolded = new Promise(resolve => {
-			if( __ENVIRONMENT__ === 'prod' ){
+			if( C__ENVIRONMENT__ === 'prod' ){
 				resolve();
 			} else {
 				import('pattern-lab/pattern-scaffolding').then(() => { resolve(); });

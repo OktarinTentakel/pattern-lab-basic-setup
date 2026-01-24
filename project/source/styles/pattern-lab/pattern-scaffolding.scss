@@ -2,11 +2,13 @@
  * ~PATTERN SCAFFOLDING~
  */
 
-$__ENVIRONMENT__: 'dev' !default;
+
+
+@use 'env/defines';
 
 
 
-@if( $__ENVIRONMENT__ != 'prod' ){
+@if( defines.$C__ENVIRONMENT__ != 'prod' ){
 
 	//###[ BROWSER SYNC ]###############################################################################################
 

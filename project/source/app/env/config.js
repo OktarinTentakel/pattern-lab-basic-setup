@@ -1,6 +1,6 @@
 //###[ IMPORTS ]########################################################################################################
 
-import {PROJECT_PREFIX} from 'env/defines';
+import {PROJECT_NAMESPACE} from 'env/defines';
 import {AbstractEnvSingleton}  from 'env/abstract-env-singleton';
 
 
@@ -18,7 +18,7 @@ class ConfigSingleton extends AbstractEnvSingleton {
 				explicitlyAllowConsoleLogging : false,
 				staticBase : '/',
 			},
-			globalThis[`__${PROJECT_PREFIX.toUpperCase()}__CONFIG`]
+			globalThis[`__${PROJECT_NAMESPACE.toUpperCase()}__CONFIG`]
 		);
 	}
 

@@ -2,15 +2,13 @@
  * ~CI COLORS~
  */
 
+
+
 @use 'env/defines';
 
 
 
-$__ENVIRONMENT__: 'dev' !default;
-
-
-
-@if( $__ENVIRONMENT__ != 'prod' ) {
+@if( defines.$C__ENVIRONMENT__ != 'prod' ) {
 	.ci-colors {
 		.sg-swatch {
 			@each $colorName, $color in defines.$CICOLORS {
