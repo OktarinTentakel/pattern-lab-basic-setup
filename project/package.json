@@ -16,7 +16,7 @@
 		"Firefox >= 110"
 	],
 	"scripts": {
-		"start": "nodemon tasks.js --task=start --project=$PROJECT --environment=$ENVIRONMENT --host=$HOST --port=$PORT --protocol=$PROTOCOL --devdomain=$DEVDOMAIN | yarn run roarr pretty-print",
+		"start": "nodemon tasks.js --task=start --project=$PROJECT --environment=$ENVIRONMENT --host=$HOST --port=$PORT --publicport=$PUBLIC_PORT --protocol=$PROTOCOL --devdomain=$DEVDOMAIN | yarn run roarr pretty-print",
 		"build": "node tasks.js --task=build --project=$PROJECT --environment=$ENVIRONMENT | yarn run roarr pretty-print",
 		"download_dummyimages": "node tasks.js --task=download_dummyimages --project=$PROJECT --environment=$ENVIRONMENT | yarn run roarr pretty-print"
 	},

@@ -62,21 +62,28 @@ only:
 Commands
 --------
 
-Everything runs in Docker; the host needs Docker and git, nothing else. Run the scripts from the repository root.
+Everything runs in Docker through `make`, from the repository root; the host needs Docker, Make and git, nothing
+else. `make` alone lists all targets. The container runs as the host user, so its output belongs to whoever called
+make.
 
-- **`./bin/create.sh`:** builds the Docker image from scratch.
-- **`./bin/install.sh`:** installs dependencies.
-- **`./bin/start.sh`:** builds everything and serves the Pattern Lab with watchers and live reload.
-- **`./bin/build.sh`:** builds the static Pattern Lab (`pl`) into `project/public/`.
-- **`./bin/build-prod.sh`:** builds the production assets (`prod`) into `project/public/`.
-- **`./bin/download-dummyimages.sh`:** downloads missing dummy images configured in `patternlab-config.json`.
-- **`./bin/update-browserslist-db.sh`:** updates the browser data behind the browserslist.
-- **`./bin/shell.sh`:** opens a shell in a fresh container; **`./bin/ssh.sh`:** in the running one.
+- **`make setup`:** prepares a fresh clone: checks Docker, activates the git hooks, builds the image, installs
+  dependencies.
+- **`make start`:** builds everything and serves the Pattern Lab with watchers and live reload (`PORT=8443` if 443
+  is taken). **`make start-detached`**, **`make show-logs`** and **`make stop`** do the same in the background.
+- **`make restart`:** restarts the dev server, e.g. after a dependency update.
+- **`make build`:** builds the static Pattern Lab (`pl`) into `project/public/`.
+- **`make build-prod`:** builds the production assets (`prod`) into `project/public/`.
+- **`make compile`:** builds every environment in one go; the Pattern Lab build is what stays in `project/public/`.
+- **`make download-dummy-images`:** downloads missing dummy images configured in `patternlab-config.json`.
+- **`make install`, `make upgrade`, `make list-outdated`, `make update-browserslist`:** dependencies. Starting and
+  building install missing ones on their own.
+- **`make open-shell`:** a shell in a fresh container; **`make attach-shell`:** in the running one.
+- **`make teardown`:** removes container, image and `node_modules`; `make setup` restores them.
 
 Commit on the host, never inside the container: git-crypt lives on the host, and its filter is required, so commits in
 the container fail.
 
-Build both environments, `pl` and `prod`, before every commit; both must succeed.
+Run `make compile` before every commit; every environment must build.
 
 
 
@@ -128,7 +135,8 @@ never write to `HANDOFF.md`. These checks back this up, all built on `.githooks/
 - **CI (`handoff` job):** fails if any commit on the pushed branch holds plain text. Too late to keep it private, so
   treat its content as public then.
 
-Activate the hooks once per clone with `git config core.hooksPath .githooks`. Never skip them with `--no-verify`.
+`make setup` activates the hooks; in an existing clone, `make enable-hooks` does. Never skip them with `--no-verify`.
+`make check-handoff` runs the same check on the staged version and every commit of the current branch.
 
 
 ### Handoffs in Your Own Project
@@ -139,5 +147,6 @@ Delete `HANDOFF.md` first, then pick one:
 - **Keep the frame:** `git-crypt init` in your project, export your key and keep it outside the repository; from then
   on your `HANDOFF.md` is encrypted like this one.
 - **Drop the frame:** remove the `HANDOFF.md` line from `.gitattributes`, delete `.githooks/` and the `handoff` job in
-  `.github/workflows/test.yml`, run `git config --unset core.hooksPath`, and drop the Handoff sections from this file
-  and `CLAUDE.md`.
+  `.github/workflows/test.yml`, run `git config --unset core.hooksPath`, remove the `REPOSITORY` targets and the
+  hooks and handoff lines of `setup` from the `Makefile`, and drop the Handoff sections from this file and
+  `CLAUDE.md`.

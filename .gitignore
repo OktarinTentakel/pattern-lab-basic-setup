@@ -1,6 +1,7 @@
 .DS_Store
 .idea/
-bin/local/
 node_modules/
 public/
 dependencyGraph.json
+# local experiments, never committed
+local/

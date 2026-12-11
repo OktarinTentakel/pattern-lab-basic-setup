@@ -67,6 +67,14 @@ const
 		? parseInt(`${argv.port}`.trim(), 10)
 		: 443
 	,
+	// the port the browser sees, where Docker maps the server's port to another one on the host
+	PUBLIC_PORT = (
+		!!argv.publicport
+		&& (`${argv.publicport}`.trim() !== '')
+	)
+		? parseInt(`${argv.publicport}`.trim(), 10)
+		: PORT
+	,
 	PROTOCOL = (
 		!!argv.protocol
 		&& (`${argv.protocol}`.trim() !== '')
@@ -216,13 +224,13 @@ function showStartUpDisplay(task){
 if( task === 'start' ){
 	message += outdent `
 	    |||  The development server will be available at:
-	    |||  ${PROTOCOL}://${HOST}:${PORT}${DEVDOMAIN
+	    |||  ${PROTOCOL}://${HOST}:${PUBLIC_PORT}${DEVDOMAIN
 	?'\n|||'
 	+'\n|||  A dev domain has been defined, add this to you hosts file:'
 	+'\n|||  127.0.0.1\t'+DEVDOMAIN
 	+'\n|||'
 	+'\n|||  Access the development server via:'
-	+'\n|||  '+PROTOCOL+'://'+DEVDOMAIN+':'+PORT+'/'
+	+'\n|||  '+PROTOCOL+'://'+DEVDOMAIN+':'+PUBLIC_PORT+'/'
 	:''}${(PROTOCOL === 'https')
 	?'\n|||'
 	+'\n||| (We are using a self-signed SSL certificate,'

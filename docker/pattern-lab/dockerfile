@@ -1,15 +1,19 @@
 FROM node:24
 
-RUN apt-get update
-RUN apt-get upgrade -y
-RUN apt-get install -y bc ed nano fonts-powerline pciutils
-RUN apt-get clean
-RUN rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+# npm follows the Node line it ships with, so its notices about newer majors are only noise
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 
+# pciutils lets synth-shell's prompt show the OS logo
+RUN apt-get update \
+	&& apt-get upgrade -y \
+	&& apt-get install -y bc ed nano fonts-powerline pciutils \
+	&& apt-get clean \
+	&& rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# system-wide (/etc/bash.bashrc, /etc/synth-shell), since the container runs as the host user, whatever its id
 WORKDIR /root
-RUN touch build_marker
-RUN git clone --recursive https://github.com/andresgongora/synth-shell.git
-RUN chmod +x synth-shell/setup.sh
-RUN yes | synth-shell/setup.sh
+RUN git clone --recursive https://github.com/andresgongora/synth-shell.git \
+	&& chmod +x synth-shell/setup.sh \
+	&& yes | synth-shell/setup.sh install
 
 WORKDIR /project

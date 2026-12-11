@@ -77,28 +77,26 @@ Development environment
 
 ### Setup
 
-To get the project up and running, you'll need Docker as well as the `docker compose`-CLI-tool.
+To get the project up and running, you'll need Docker with the `docker compose`-CLI-tool, Make and git. That's it,
+everything else runs inside the container.
 
 [Docker Versions](https://www.docker.com/community-edition#/download)
 
-To create the dev environment, switch to the root folder of the project (where the `docker-compose.yml` is located)
-and run
+To create the dev environment, switch to the root folder of the project (where the `Makefile` is located) and run
 
 ```bash
-./bin/create.sh
+make setup
 ```
 
-This should download all necessary images and create our containers.
+This checks your Docker installation, activates the repository's git hooks, builds our image and installs all
+packages defined in `package.json` into the project's `node_modules`. Strictly speaking, you'll never have to install
+dependencies by hand afterward, because starting and building install whatever is missing on their own.
 
-Afterward, install dependencies with
+Every routine action is a make target; to see them all, just run
 
 ```bash
-./bin/install.sh
+make
 ```
-
-which should install all packages defined in `package.json` and fill the project's `node_modules`. Strictly speaking,
-this step is not really necessary, because `install` gets called automatically on "start" and "build", but it's good
-to understand what's happening here.
 
 The repo consists of two code levels:
 - the "host" level, which is everything above `/project`, which defines the IDE and host context
@@ -112,11 +110,14 @@ The repo consists of two code levels:
 To start the development environment, use
 
 ```bash
-./bin/start.sh
+make start
 ```
 
-which should start the container(s) via `docker compose` providing a built Pattern Lab with a running dev server
+which should start the container via `docker compose` providing a built Pattern Lab with a running dev server
 and file watchers being active, that trigger reloads on file changes.
+
+If port 443 is already taken on your machine, pick another one with `make start PORT=8443` and add the port to the
+URL below.
 
 The Pattern Lab is automatically started in "incremental" mode, which means that everything gets built cleanly
 once on startup, and from then on, we only try to build things that actually changed.
@@ -147,34 +148,39 @@ to skip to load the Pattern Lab.
 Terminate execution with `CTRL+C` in the terminal window, where the container is running.
 
 Sometimes using `CTRL+C` might result in an "abort" error message, in that case, to really
-stop the process, use `docker compose stop`.
+stop the process, use `make stop`.
+
+If you'd rather keep your terminal, `make start-detached` runs the dev server in the background, `make show-logs`
+follows its output, and `make stop` ends it.
 
 To get a shell on the running container, execute
 
 ```bash
-./bin/ssh.sh
+make attach-shell
 ```
 
 in a separate terminal window.
 
-To start the container and enter the shell thereafter, use
+To start a fresh container and enter the shell thereafter, use
 
 ```bash
-./bin/shell.sh
+make open-shell
 ```
 
+The container runs as your own user, so everything it writes into `project/` belongs to you, not to root.
 
 
-### Scripts
 
-We have prepared all basic project actions as shell scripts in `/bin`.
-You may add a `/bin/local` folder for testing things locally. This folder will not be checked in.
+### Make targets
+
+We have prepared all basic project actions as make targets in the `Makefile`, `make` lists them with a short
+description each. You may add a `/local` folder for testing things locally. This folder will not be checked in.
 
 
 
 ### Managing dependencies
 
-To add a dependency, use either `./bin/ssh.sh` or `./bin/shell.sh` to open a bash in the app container and
+To add a dependency, use either `make attach-shell` or `make open-shell` to open a bash in the app container and
 simply add the dependency directly with yarn:
 
 ```bash
@@ -183,12 +189,15 @@ yarn add mypackagename --dev
 
 This will automatically update `node_modules`, `package.json` and all lock files.
 
-If other people have added dependencies, don't worry, starting the project automatically checks dependencies
-and updates if necessary. If you'd like to trigger an update manually, use
+If other people have added dependencies, don't worry, starting or building the project automatically checks
+dependencies and installs if necessary. If you'd like to trigger an install manually, use
 
 ```bash
-./bin/install.sh
+make install
 ```
+
+`make list-outdated` shows what has newer versions, `make upgrade` updates everything within the version ranges, and
+`make update-browserslist` refreshes the browser data behind the browserslist.
 
 Always check and adapt your version definition strings in `package.json` after adding a dependency:
 - `^` is for minor updates, which might break things in edge cases, so use this only for runtime packages
@@ -281,7 +290,7 @@ For example:
 After this you can trigger the download by executing
 
 ```bash
-./bin/download-dummyimages.sh
+make download-dummy-images
 ```
 
 Now your new dummy image type is ready to use in a template.
@@ -371,7 +380,7 @@ To switch to TwigPHP, you'll have to do these things:
      to the `engines` array inside the project's `patternlab-config.json`
 4. Remove the Node Twig engine (from `patternlab-config.json`, and optionally also from `package.json`)
 
-After these changes, don't forget to `./bin/create.sh` and to `./bin/install.sh` to get the new engine up and running.
+After these changes, don't forget to `make create` and to `make install` to get the new engine up and running.
 
 
 
@@ -395,7 +404,7 @@ To generate the static artifact of the Pattern Lab itself in `/public`, which ca
 and contains the complete Pattern Lab as a website, use
 
 ```bash
-./bin/build.sh
+make build
 ```
 
 
@@ -405,5 +414,17 @@ and contains the complete Pattern Lab as a website, use
 To generate production-ready assets for a CMS in `/public`, use
 
 ```bash
-./bin/build-production.sh
+make build-prod
 ```
+
+
+
+### Before committing
+
+To build every environment in one go, making sure none of them breaks, use
+
+```bash
+make compile
+```
+
+It builds the production assets first and the Pattern Lab last, so the Pattern Lab is what stays in `/public`.

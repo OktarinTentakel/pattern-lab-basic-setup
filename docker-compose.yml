@@ -1,24 +1,37 @@
 services:
-   pattern-lab:
+   dev:
       container_name: pattern-lab-basic-setup__dev
       build:
-         context: .
-         dockerfile: ./docker/pattern-lab/dockerfile
+         # the dockerfile copies nothing, so its own folder is all Docker needs to see, not the whole repository
+         context: ./docker/pattern-lab
+         dockerfile: dockerfile
       image: oktarintentakel/pattern-lab-basic-setup
       volumes:
          - ./project:/project
       working_dir: /project
+      # the host user, passed in by the Makefile, so files the container writes belong to whoever started it (on Linux
+      # hosts, root-owned output would block later builds and deploy pipelines); root without make
+      user: ${HOST_UID:-0}:${HOST_GID:-0}
+      # the host port is configurable, in case another stack already holds 443 (`make start PORT=8443`); inside, the
+      # server listens on 8443, which every container runtime allows a non-root user to bind
       ports:
-         - 443:443
+         - ${PORT:-443}:8443
       environment:
          - TERM=xterm-256color
          - LANG=C.UTF-8
          - NODE_ENV=development
+         # the host user has no home and no name in the container (the synth-shell prompt shows the name)
+         - HOME=/tmp
+         - USER=${USER:-pattern-lab}
+         # Pattern Lab's update check only nags: its 6.1 line is the latest there is
+         - NO_UPDATE_NOTIFIER=true
          - ROARR_LOG=true
          - PROJECT=demo
          - ENVIRONMENT=dev
          - HOST=0.0.0.0
-         - PORT=443
+         - PORT=8443
+         # the port the browser sees, for the URLs the start-up banner prints
+         - PUBLIC_PORT=${PORT:-443}
          - PROTOCOL=https
          - DEVDOMAIN=pattern-lab-basic-setup.local-development.com
       command: bash -c "yarn run start"
