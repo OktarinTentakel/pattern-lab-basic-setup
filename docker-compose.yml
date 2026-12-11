@@ -34,4 +34,5 @@ services:
          - PUBLIC_PORT=${PORT:-443}
          - PROTOCOL=https
          - DEVDOMAIN=pattern-lab-basic-setup.local-development.com
-      command: bash -c "yarn run start"
+      # silent, so npm adds neither its script header nor a failure report when ctrl+c stops the server
+      command: npm run --silent start

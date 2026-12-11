@@ -46,8 +46,8 @@ export HOST_GID := $(shell id -g)
 RUN := $(COMPOSE) run --rm
 RUN_AS_HOST_USER := $(RUN) -u "$(HOST_UID):$(HOST_GID)" -e HOME=/tmp
 
-# yarn's own record of the installed tree, the marker for "dependencies installed" (see HELPERS)
-DEPENDENCIES := project/node_modules/.yarn-integrity
+# npm's own record of the installed tree, the marker for "dependencies installed" (see HELPERS)
+DEPENDENCIES := project/node_modules/.package-lock.json
 
 # colours only where the terminal supports them
 BOLD := $(shell tput bold 2>/dev/null)
@@ -84,16 +84,16 @@ create: ## rebuilds the Docker image from scratch
 
 .PHONY: install
 install: ## installs dependencies exactly as the lock file says
-	$(RUN_AS_HOST_USER) $(SERVICE) yarn install --frozen-lockfile
+	$(RUN_AS_HOST_USER) $(SERVICE) npm ci
 	@touch $(DEPENDENCIES)
 
 .PHONY: upgrade
 upgrade: ## updates dependencies within their ranges and refreshes the lock file
-	$(RUN_AS_HOST_USER) $(SERVICE) yarn upgrade
+	$(RUN_AS_HOST_USER) $(SERVICE) npm update
 
 .PHONY: list-outdated
 list-outdated: ## lists dependencies with newer versions available
-	-$(RUN_AS_HOST_USER) $(SERVICE) yarn outdated
+	-$(RUN_AS_HOST_USER) $(SERVICE) npm outdated
 
 .PHONY: update-browserslist
 update-browserslist: $(DEPENDENCIES) ## updates the browser data behind the browserslist (caniuse-lite)
@@ -126,11 +126,11 @@ restart: $(DEPENDENCIES) ## restarts the dev container, e.g. after a dependency 
 
 .PHONY: build
 build: $(DEPENDENCIES) ## builds the static Pattern Lab (pl) into project/public
-	$(RUN_AS_HOST_USER) -e ENVIRONMENT=pl $(SERVICE) yarn run build
+	$(RUN_AS_HOST_USER) -e ENVIRONMENT=pl $(SERVICE) npm run --silent build
 
 .PHONY: build-prod
 build-prod: $(DEPENDENCIES) ## builds the production assets for a CMS (prod) into project/public
-	$(RUN_AS_HOST_USER) -e ENVIRONMENT=prod $(SERVICE) yarn run build
+	$(RUN_AS_HOST_USER) -e ENVIRONMENT=prod $(SERVICE) npm run --silent build
 
 # both builds write project/public, so prod goes first and the Pattern Lab build is what stays there
 .PHONY: compile
@@ -140,7 +140,7 @@ compile: ## builds every environment in one go, before every commit
 
 .PHONY: download-dummy-images
 download-dummy-images: $(DEPENDENCIES) ## downloads the missing dummy images configured in patternlab-config.json
-	$(RUN_AS_HOST_USER) $(SERVICE) yarn run download_dummyimages
+	$(RUN_AS_HOST_USER) $(SERVICE) npm run --silent download_dummyimages
 
 
 
@@ -184,9 +184,9 @@ check-host-tools:
 	@$(COMPOSE) version >/dev/null 2>&1 || { echo 'Docker Compose is missing, install the Compose plugin first'; exit 1; }
 
 # Marks the dependencies as installed. Targets that need them depend on this file, so Make installs first whenever
-# the file is missing or older than package.json or the lock file, and skips the install otherwise.
-# The package manager writes the file only when it installs something, so the recipe touches it as well: otherwise a
-# package.json change without a dependency change would leave it older for good, and every later run would install.
-$(DEPENDENCIES): project/package.json project/yarn.lock
-	$(RUN_AS_HOST_USER) $(SERVICE) yarn install
+# the file is missing or older than package.json or package-lock.json, and skips the install otherwise.
+# npm writes the file only when it installs something, so the recipe touches it as well: otherwise a package.json
+# change without a dependency change would leave it older for good, and every later run would install again.
+$(DEPENDENCIES): project/package.json project/package-lock.json
+	$(RUN_AS_HOST_USER) $(SERVICE) npm install
 	@touch $@

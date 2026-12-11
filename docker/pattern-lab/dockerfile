@@ -1,4 +1,4 @@
-FROM node:24
+FROM node:26.13
 
 # npm follows the Node line it ships with, so its notices about newer majors are only noise
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false

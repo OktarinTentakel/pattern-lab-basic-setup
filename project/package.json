@@ -16,9 +16,9 @@
 		"Firefox >= 110"
 	],
 	"scripts": {
-		"start": "nodemon tasks.js --task=start --project=$PROJECT --environment=$ENVIRONMENT --host=$HOST --port=$PORT --publicport=$PUBLIC_PORT --protocol=$PROTOCOL --devdomain=$DEVDOMAIN | yarn run roarr pretty-print",
-		"build": "node tasks.js --task=build --project=$PROJECT --environment=$ENVIRONMENT | yarn run roarr pretty-print",
-		"download_dummyimages": "node tasks.js --task=download_dummyimages --project=$PROJECT --environment=$ENVIRONMENT | yarn run roarr pretty-print"
+		"start": "nodemon tasks.js --task=start --project=$PROJECT --environment=$ENVIRONMENT --host=$HOST --port=$PORT --publicport=$PUBLIC_PORT --protocol=$PROTOCOL --devdomain=$DEVDOMAIN | roarr pretty-print",
+		"build": "node tasks.js --task=build --project=$PROJECT --environment=$ENVIRONMENT | roarr pretty-print",
+		"download_dummyimages": "node tasks.js --task=download_dummyimages --project=$PROJECT --environment=$ENVIRONMENT | roarr pretty-print"
 	},
 	"nodemonConfig": {
 		"watch": [
@@ -29,6 +29,11 @@
 			"render-engines/twig/twig-extensions.cjs",
 			"source/_data/*.json"
 		]
+	},
+	"__comment_on_allowScripts": "npm asks before running dependency install scripts; esbuild's checks its platform binary at install time instead of at the first build, core-js's only prints a donation banner",
+	"allowScripts": {
+		"core-js": false,
+		"esbuild": true
 	},
 	"devDependencies": {
 		"@pattern-lab/cli": "~6.1.0",

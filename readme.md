@@ -181,13 +181,16 @@ description each. You may add a `/local` folder for testing things locally. This
 ### Managing dependencies
 
 To add a dependency, use either `make attach-shell` or `make open-shell` to open a bash in the app container and
-simply add the dependency directly with yarn:
+simply add the dependency directly with npm:
 
 ```bash
-yarn add mypackagename --dev
+npm install --save-dev mypackagename
 ```
 
-This will automatically update `node_modules`, `package.json` and all lock files.
+This will automatically update `node_modules`, `package.json` and `package-lock.json`.
+
+Heads-up: npm writes `package.json` back in its own format, dropping the spacing and order the file has. If you care
+about that as much as we do, copy the file before, restore it after, and add the one new line by hand.
 
 If other people have added dependencies, don't worry, starting or building the project automatically checks
 dependencies and installs if necessary. If you'd like to trigger an install manually, use
