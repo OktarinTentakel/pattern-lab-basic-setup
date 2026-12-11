@@ -25,7 +25,6 @@ services:
          - USER=${USER:-pattern-lab}
          # Pattern Lab's update check only nags: its 6.1 line is the latest there is
          - NO_UPDATE_NOTIFIER=true
-         - ROARR_LOG=true
          - PROJECT=demo
          - ENVIRONMENT=dev
          - HOST=0.0.0.0

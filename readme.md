@@ -50,9 +50,9 @@ TypeScript and indented Syntax if needed (or removed).
 How do I start my own Pattern Lab based on this?
 ------------------------------------------------
 1. Copy/fork this repo.
-2. Edit `docker-compose.yml`.
+2. Edit `compose.yml`.
    - change names of containers and images
-   - change project name and development domain in the environment vars
+   - change project name (the start-up banner draws it) and development domain in the environment vars
 3. Edit `package.json`.
    - change the project name and author
    - change the license (don't forget the license file)
@@ -261,7 +261,8 @@ These are discernible per breakpoint by their background color and should contai
 size (dimensions) and aspect ratio as text on the image itself. By doing this every element tells all interested parties
 how to produce a content image for a specific location.
 
-To use dummy images, they have to be created/downloaded beforehand.
+To use dummy images, they have to be rendered beforehand. This happens locally in the container (sharp does the
+drawing), so no network and no third-party service are involved, and the same config always renders the same files.
 
 To add a new image type, define the new type in `patternlab-config.json` under `additions.dummyImages.configs`.
 
@@ -290,13 +291,14 @@ For example:
 ]
 ```
 
-After this you can trigger the download by executing
+After this you can render the missing images by executing
 
 ```bash
-make download-dummy-images
+make render-dummy-images
 ```
 
-Now your new dummy image type is ready to use in a template.
+Now your new dummy image type is ready to use in a template. Existing images are left alone, so to re-render one after
+changing its config, delete the file first.
 
 Based on these pattern variant JSON data examples
 

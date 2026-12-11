@@ -1,0 +1,41 @@
+diff --git a/node_modules/@pattern-lab/core/src/lib/ui_builder.js b/node_modules/@pattern-lab/core/src/lib/ui_builder.js
+index 8b3d7de..11fae63 100644
+--- a/node_modules/@pattern-lab/core/src/lib/ui_builder.js
++++ b/node_modules/@pattern-lab/core/src/lib/ui_builder.js
+@@ -533,6 +533,9 @@ const ui_builder = function () {
+         const group = styleguidePatterns.patternGroups[patternGroupName];
+         let groupedPatterns = [];
+         let styleguideGroupedPatterns = [];
++        // the subgroups' patterns by their sorted index, joined once all are built: their promises finish in any order
++        const subgroupPatternsByIndex = [];
++        const styleguideSubgroupPatternsByIndex = [];
+         const styleGuideExcludes = patternlab.config.styleGuideExcludes || [];
+ 
+         /**
+@@ -587,11 +590,11 @@ const ui_builder = function () {
+                     `Omitting ${patternGroupName}/${patternName} from  building a viewall page because its patternSubgroup is specified in styleguideExcludes.`
+                   );
+                 } else {
+-                  styleguideGroupedPatterns =
+-                    styleguideGroupedPatterns.concat(subgroupPatterns);
++                  styleguideSubgroupPatternsByIndex[patternSubgroup] =
++                    subgroupPatterns;
+                 }
+ 
+-                groupedPatterns = groupedPatterns.concat(subgroupPatterns);
++                subgroupPatternsByIndex[patternSubgroup] = subgroupPatterns;
+ 
+                 // render the viewall template for the subgroup
+                 return buildViewAllHTML(
+@@ -630,6 +633,11 @@ const ui_builder = function () {
+          */
+         return Promise.all(subgroupPromises)
+           .then(() => {
++            groupedPatterns = _.flatten(_.compact(subgroupPatternsByIndex));
++            styleguideGroupedPatterns = _.flatten(
++              _.compact(styleguideSubgroupPatternsByIndex)
++            );
++
+             // render the footer needed for the viewall template
+             return buildFooter(
+               patternlab,

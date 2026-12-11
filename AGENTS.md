@@ -18,7 +18,7 @@ already in `package.json`, no email addresses, no absolute paths, hostnames, use
 or anything else that only holds on one machine. Write rules so they hold for every contributor on every machine.
 
 `HANDOFF.md` is the one place for session notes. It is encrypted in the repository (see Handoff below), and still
-gets no secrets, because encryption is defence in depth, not permission.
+gets no secrets, because encryption is defense in depth, not permission.
 
 
 
@@ -31,7 +31,7 @@ into their own project, so everything has to stay easy to find, rename and delet
 
 The repository has two code levels, and keeps them apart on purpose:
 
-- **Host level (the repository root):** everything about the environment: `docker-compose.yml`, `docker/`, the
+- **Host level (the repository root):** everything about the environment: `compose.yml`, `docker/`, the
   scripts that drive Docker, git hooks, agent files, the readme. Nothing in here runs inside the container.
 - **Project level (`project/`):** everything that runs, mounted into the container at `/project`: `package.json`,
   `tasks.js` (the task runner, built on tasuku), `patternlab-config.json`, `render-engines/` and `source/`.
@@ -48,6 +48,11 @@ Inside `project/`:
   stylesheet is listed there with one `@use`.
 - **`render-engines/`:** one folder per engine. `twig/` is the default (Twing, in Node); `twig-php/` and
   `handlebars/` hold what is needed to switch.
+- **`tasks.js` and `tasks/`:** `tasks.js` defines the tasks and draws them (tasuku), the modules in `tasks/` do the
+  work (Pattern Lab, scripts, styles, dummy images) and know nothing of tasuku. Log through `tasks/log.js`, never
+  to stdout directly, or the task list tears.
+- **`patches/`:** fixes for dependencies, applied by patch-package after every install. Each is named for one
+  version; an update that no longer matches fails the install loudly, so check whether the fix is still needed.
 - **`public/`:** build output, ignored, never edited.
 
 Three environments, set once and injected into JS and SCSS as `C__ENVIRONMENT__`; code branches on that constant
@@ -74,7 +79,7 @@ make.
 - **`make build`:** builds the static Pattern Lab (`pl`) into `project/public/`.
 - **`make build-prod`:** builds the production assets (`prod`) into `project/public/`.
 - **`make compile`:** builds every environment in one go; the Pattern Lab build is what stays in `project/public/`.
-- **`make download-dummy-images`:** downloads missing dummy images configured in `patternlab-config.json`.
+- **`make render-dummy-images`:** renders missing dummy images configured in `patternlab-config.json`, locally.
 - **`make install`, `make upgrade`, `make list-outdated`, `make update-browserslist`:** dependencies. Starting and
   building install missing ones on their own.
 - **`make open-shell`:** a shell in a fresh container; **`make attach-shell`:** in the running one.

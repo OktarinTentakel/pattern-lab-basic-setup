@@ -14,8 +14,8 @@
 help: ## shows this help
 	@printf '\n%s ___ _     %s\n' "$(CYAN)$(BOLD)" "$(RESET)"
 	@printf '%s| _ \\ |    %s\n' "$(CYAN)$(BOLD)" "$(RESET)"
-	@printf '%s|  _/ |__  %s  pattern lab basic setup\n' "$(CYAN)$(BOLD)" "$(RESET)"
-	@printf '%s|_| |____| %s  $(DIM)a blueprint to build your own upon$(RESET)\n' "$(CYAN)$(BOLD)" "$(RESET)"
+	@printf '%s|  _/ |__  %s  $(BOLD)%s$(RESET)\n' "$(CYAN)$(BOLD)" "$(RESET)" "$(PROJECT)"
+	@printf '%s|_| |____| %s  $(DIM)pattern lab$(RESET)\n' "$(CYAN)$(BOLD)" "$(RESET)"
 	@awk 'BEGIN {FS = ":.*## "} \
 		/^###\[ .* \]/ {section = $$0; gsub(/^###\[ | \]#*$$/, "", section); next} \
 		/^[a-zA-Z_-]+:.*## / { \
@@ -33,12 +33,15 @@ SHELL := /bin/sh
 
 SERVICE := dev
 
+# the project's name for the help header, from the one place it is set
+PROJECT := $(shell sed -n 's/^ *- PROJECT=//p' compose.yml)
+
 # Compose v2 ships as a Docker plugin, older setups only have the standalone binary
 COMPOSE := $(shell \
 	if docker compose version >/dev/null 2>&1; then echo 'docker compose'; else echo 'docker-compose'; fi \
 )
 
-# the container runs as the host user (see docker-compose.yml), so generated files belong to whoever called make,
+# the container runs as the host user (see compose.yml), so generated files belong to whoever called make,
 # which matters on Linux hosts and in deploy pipelines; HOME points somewhere writable, since that user has no home
 # in the container
 export HOST_UID := $(shell id -u)
@@ -49,7 +52,7 @@ RUN_AS_HOST_USER := $(RUN) -u "$(HOST_UID):$(HOST_GID)" -e HOME=/tmp
 # npm's own record of the installed tree, the marker for "dependencies installed" (see HELPERS)
 DEPENDENCIES := project/node_modules/.package-lock.json
 
-# colours only where the terminal supports them
+# colors only where the terminal supports them
 BOLD := $(shell tput bold 2>/dev/null)
 DIM := $(shell tput dim 2>/dev/null)
 CYAN := $(shell tput setaf 6 2>/dev/null)
@@ -72,7 +75,7 @@ setup: ## prepares a dev environment from scratch: hooks, image, dependencies
 	fi
 	@printf '$(CYAN)$(BOLD)Ready:$(RESET) `make start` serves the Pattern Lab, `make` lists every target.\n'
 
-# --rmi all, since --rmi local spares every image named in docker-compose.yml, which ours is
+# --rmi all, since --rmi local spares every image named in compose.yml, which ours is
 .PHONY: teardown
 teardown: ## removes the dev environment: container, image and node_modules (make setup restores it)
 	$(COMPOSE) down --rmi all --remove-orphans
@@ -119,7 +122,7 @@ show-logs: ## follows the output of the dev container, e.g. rebuild errors (ctrl
 stop: ## stops the dev container
 	$(COMPOSE) stop
 
-# keeps the container and its settings, so a changed docker-compose.yml or PORT needs `make stop` and a new start
+# keeps the container and its settings, so a changed compose.yml or PORT needs `make stop` and a new start
 .PHONY: restart
 restart: $(DEPENDENCIES) ## restarts the dev container, e.g. after a dependency update
 	$(COMPOSE) restart
@@ -138,9 +141,9 @@ compile: ## builds every environment in one go, before every commit
 	$(MAKE) --no-print-directory build-prod
 	$(MAKE) --no-print-directory build
 
-.PHONY: download-dummy-images
-download-dummy-images: $(DEPENDENCIES) ## downloads the missing dummy images configured in patternlab-config.json
-	$(RUN_AS_HOST_USER) $(SERVICE) npm run --silent download_dummyimages
+.PHONY: render-dummy-images
+render-dummy-images: $(DEPENDENCIES) ## renders the missing dummy images configured in patternlab-config.json
+	$(RUN_AS_HOST_USER) $(SERVICE) npm run --silent render-dummy-images
 
 
 
