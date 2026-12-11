@@ -1,0 +1,143 @@
+Agents
+======
+
+Guidance for coding agents (and humans who like checklists) working on this project. Read `readme.md` for what it is
+and how to start your own project from it, and `HANDOFF.md` for where things stand.
+
+This file comes along when someone starts their own project from this template, and its rules are meant to hold there
+as well. Parts that only concern the template itself say so.
+
+
+
+First Rule: Nothing Private in Agent Files
+------------------------------------------
+
+Treat this repository as public. Never put anything secret, private or machine-bound into `AGENTS.md`, `CLAUDE.md` or
+any other agent or tool file that is committed: no credentials, tokens or keys, no personal names beyond the author
+already in `package.json`, no email addresses, no absolute paths, hostnames, usernames, local ports of other projects
+or anything else that only holds on one machine. Write rules so they hold for every contributor on every machine.
+
+`HANDOFF.md` is the one place for session notes. It is encrypted in the repository (see Handoff below), and still
+gets no secrets, because encryption is defence in depth, not permission.
+
+
+
+What This Is
+------------
+
+A blueprint for new [Pattern Lab](https://patternlab.io) projects: a complete development environment in Docker, a
+build for scripts and styles, a Twig render engine, and demo patterns as a starting point. People copy it and turn it
+into their own project, so everything has to stay easy to find, rename and delete.
+
+The repository has two code levels, and keeps them apart on purpose:
+
+- **Host level (the repository root):** everything about the environment: `docker-compose.yml`, `docker/`, the
+  scripts that drive Docker, git hooks, agent files, the readme. Nothing in here runs inside the container.
+- **Project level (`project/`):** everything that runs, mounted into the container at `/project`: `package.json`,
+  `tasks.js` (the task runner, built on tasuku), `patternlab-config.json`, `render-engines/` and `source/`.
+
+Inside `project/`:
+
+- **`source/_patterns/`:** the patterns, grouped by Atomic Design level. A pattern is a set of files with one base
+  name: `.twig` (template), `.json` (data; variants as `name~variant.json`), `.md` (front matter with `title`, `order`,
+  `state`, plus its description), `.scss`, and `.js` where it has behavior.
+- **`source/_meta/`:** the head and foot wrapped around every pattern page. **`source/_data/`:** global data for all
+  templates.
+- **`source/app/`:** the client-side entry (`index.js`), environment singletons (`env/`) and Pattern Lab helpers
+  (`pattern-lab/`). **`source/styles/`:** the stylesheet entry (`index.scss`), defines and globals; every pattern
+  stylesheet is listed there with one `@use`.
+- **`render-engines/`:** one folder per engine. `twig/` is the default (Twing, in Node); `twig-php/` and
+  `handlebars/` hold what is needed to switch.
+- **`public/`:** build output, ignored, never edited.
+
+Three environments, set once and injected into JS and SCSS as `C__ENVIRONMENT__`; code branches on that constant
+only:
+
+- **`dev`:** local development with the dev server and watchers.
+- **`pl`:** the static Pattern Lab build, hostable anywhere.
+- **`prod`:** production assets for a CMS, without Pattern Lab helpers.
+
+
+
+Commands
+--------
+
+Everything runs in Docker; the host needs Docker and git, nothing else. Run the scripts from the repository root.
+
+- **`./bin/create.sh`:** builds the Docker image from scratch.
+- **`./bin/install.sh`:** installs dependencies.
+- **`./bin/start.sh`:** builds everything and serves the Pattern Lab with watchers and live reload.
+- **`./bin/build.sh`:** builds the static Pattern Lab (`pl`) into `project/public/`.
+- **`./bin/build-prod.sh`:** builds the production assets (`prod`) into `project/public/`.
+- **`./bin/download-dummyimages.sh`:** downloads missing dummy images configured in `patternlab-config.json`.
+- **`./bin/update-browserslist-db.sh`:** updates the browser data behind the browserslist.
+- **`./bin/shell.sh`:** opens a shell in a fresh container; **`./bin/ssh.sh`:** in the running one.
+
+Commit on the host, never inside the container: git-crypt lives on the host, and its filter is required, so commits in
+the container fail.
+
+Build both environments, `pl` and `prod`, before every commit; both must succeed.
+
+
+
+Rules for Changes
+-----------------
+
+- **Stay forkable:** whatever a new project has to rename, replace or delete belongs in the readme's "start your own
+  project" checklist. A change that adds such a thing updates the checklist in the same commit.
+- **Engines stay in step:** a function or tag added to one engine's extensions (`render-engines/*/`) gets the same
+  name, arguments and output in the others, or a note in the readme why it cannot.
+- **One environment switch:** branch on `C__ENVIRONMENT__`, never on guessed signals. Pattern Lab-only code is fenced
+  by it and stays out of `prod`.
+- **Generated files are never edited by hand:** `project/public/` and `project/dependencyGraph.json`.
+- **Dependencies:** development tooling on `~` patch ranges; packages delivered to the browser exact and aliased under
+  `@client/` (see the readme).
+- **Ask before touching the demo patterns' design:** they are the example implementation; tidy and document them,
+  but do not redesign them unasked. *(Template only.)*
+
+
+
+Comments and Documentation
+--------------------------
+
+- **Follow the existing style:** a `~NAME~` banner at the top of each file, section headers as
+  `//###[ TITLE ]###…` padded to column 120 and `//###( TITLE )###` for sub-sections, three blank lines between
+  top-level units.
+- **Doc blocks:** public functions and classes get a JSDoc-style doc block; pattern `.md` files describe what the
+  pattern is for.
+- **Tone:** concise, friendly and useful to a dev in a hurry; a little jovial is welcome. Say why, not just what.
+- **No history in comments:** describe how things are, never how they were.
+- **Readme:** setext headings, prose wrapped at 120 characters.
+
+
+
+Handoff
+-------
+
+`HANDOFF.md` carries goal, decisions, status and next actions between sessions. Update it at the end of every step of
+work, so a session that ends abruptly loses nothing.
+
+It is encrypted with git-crypt via `.gitattributes`. In an unlocked clone it is plain text; in a fresh clone it is
+binary until `git-crypt unlock <key file>` runs. Ask the maintainer for the key, it never goes into the repository.
+
+Only an unlocked clone encrypts: everywhere else git stores whatever is in the file, as it is. So in a locked clone,
+never write to `HANDOFF.md`. These checks back this up, all built on `.githooks/check-handoff-encryption`:
+
+- **`pre-commit` hook:** refuses a commit whose staged `HANDOFF.md` is not encrypted.
+- **`pre-push` hook:** refuses a push containing any such commit, including ones made with `--no-verify`.
+- **CI (`handoff` job):** fails if any commit on the pushed branch holds plain text. Too late to keep it private, so
+  treat its content as public then.
+
+Activate the hooks once per clone with `git config core.hooksPath .githooks`. Never skip them with `--no-verify`.
+
+
+### Handoffs in Your Own Project
+
+A project started from this template inherits an encrypted `HANDOFF.md` it cannot read, and the frame around it.
+Delete `HANDOFF.md` first, then pick one:
+
+- **Keep the frame:** `git-crypt init` in your project, export your key and keep it outside the repository; from then
+  on your `HANDOFF.md` is encrypted like this one.
+- **Drop the frame:** remove the `HANDOFF.md` line from `.gitattributes`, delete `.githooks/` and the `handoff` job in
+  `.github/workflows/test.yml`, run `git config --unset core.hooksPath`, and drop the Handoff sections from this file
+  and `CLAUDE.md`.

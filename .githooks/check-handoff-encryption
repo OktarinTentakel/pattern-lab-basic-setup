@@ -1,0 +1,61 @@
+#!/bin/sh
+#
+# ~CHECK HANDOFF ENCRYPTION~
+#
+# Fails if HANDOFF.md is stored unencrypted, in the index or in a commit. git-crypt only encrypts in clones where it
+# is unlocked; everywhere else git ignores the unconfigured filter and stores plain text as it is, and the repository
+# is public. Needs nothing but git: no git-crypt, no key.
+#
+#     check-handoff-encryption --staged          the version about to be committed (pre-commit hook)
+#     check-handoff-encryption <rev-list args>   every commit of a range that touches HANDOFF.md, e.g. `HEAD`,
+#                                                `origin/master..HEAD` or `<sha> --not --remotes`
+#
+
+
+
+FILE='HANDOFF.md'
+
+# git-crypt starts every encrypted blob with a NUL byte, "GITCRYPT" and a NUL byte; tr makes the NULs comparable
+HEADER='@GITCRYPT@'
+
+
+
+# $1: a blob, e.g. ":HANDOFF.md" or "<sha>:HANDOFF.md"
+is_encrypted(){
+	[ "$(git cat-file blob "$1" | head -c 10 | tr '\0' '@')" = "$HEADER" ]
+}
+
+
+
+# $1: where the plain text sits, $2: how to get rid of it
+fail(){
+	printf 'check-handoff-encryption | %s is NOT encrypted in %s\n' "$FILE" "$1" >&2
+	printf '  %s (see "Handoff" in AGENTS.md)\n' "$2" >&2
+	# a project started from this template has no key to unlock with, and needs its own handoff frame first
+	printf '  in a project started from this template: see "Handoffs in Your Own Project" in AGENTS.md\n' >&2
+	exit 1
+}
+
+
+
+if [ "$#" -eq 0 ]; then
+	echo 'check-handoff-encryption | pass --staged or a commit range, e.g. HEAD' >&2
+	exit 2
+fi
+
+if [ "$1" = '--staged' ]; then
+	if git cat-file -e ":$FILE" 2>/dev/null && ! is_encrypted ":$FILE"; then
+		fail 'the staged version' "unstage it, unlock the clone with git-crypt, then git add $FILE again"
+	fi
+
+	exit 0
+fi
+
+# a failing rev-list (e.g. an unknown revision) must fail the check, not pass it silently
+commits="$(git rev-list "$@" -- "$FILE")" || exit 2
+
+for commit in $commits; do
+	if git cat-file -e "$commit:$FILE" 2>/dev/null && ! is_encrypted "$commit:$FILE"; then
+		fail "commit $commit" 'rewrite that commit in an unlocked clone before it is pushed, or treat the text as public'
+	fi
+done

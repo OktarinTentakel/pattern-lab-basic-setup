@@ -1,0 +1,11 @@
+#!/bin/sh
+#
+# ~PRE-COMMIT HOOK~
+#
+# Stops a commit that would store HANDOFF.md unencrypted. `make setup` (or `make enable-hooks`) activates the hooks
+# in this folder, git never does that for a clone on its own.
+#
+
+
+
+exec "$(dirname "$0")/check-handoff-encryption" --staged

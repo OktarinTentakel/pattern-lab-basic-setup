@@ -1,0 +1,17 @@
+name: Test
+
+on:
+   push:
+   pull_request:
+
+jobs:
+   # the hooks stop plain text locally; this only makes a leak that slipped past them loud, it cannot undo it
+   handoff:
+      runs-on: ubuntu-latest
+      permissions:
+         contents: read
+      steps:
+         - uses: actions/checkout@v7
+           with:
+              fetch-depth: 0
+         - run: .githooks/check-handoff-encryption HEAD

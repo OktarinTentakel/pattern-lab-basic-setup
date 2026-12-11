@@ -1,0 +1,3 @@
+# HANDOFF.md holds session notes for devs and agents; git-crypt keeps it encrypted in the repository,
+# plain text in unlocked working copies (see "Handoff" in AGENTS.md)
+HANDOFF.md filter=git-crypt diff=git-crypt

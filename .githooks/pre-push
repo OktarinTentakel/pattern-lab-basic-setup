@@ -1,0 +1,40 @@
+#!/bin/sh
+#
+# ~PRE-PUSH HOOK~
+#
+# Stops a push that would publish HANDOFF.md unencrypted, including commits made with `git commit --no-verify` or
+# before the hooks were active. The last check before anything becomes public: the repository is public, so plain
+# text that got pushed has to be treated as published.
+#
+# Git passes one line per pushed ref: <local ref> <local sha> <remote ref> <remote sha>, all-zero shas meaning
+# "does not exist".
+#
+
+
+
+CHECK="$(dirname "$0")/check-handoff-encryption"
+
+
+
+is_zero(){
+	case "$1" in
+		*[!0]*) return 1 ;;
+		*) return 0 ;;
+	esac
+}
+
+
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+	# deleting a remote branch pushes no commits
+	if is_zero "$local_sha"; then
+		continue
+	fi
+
+	# a new remote branch, or a remote state this clone has not fetched: check everything no remote has yet
+	if is_zero "$remote_sha" || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+		"$CHECK" "$local_sha" --not --remotes || exit 1
+	else
+		"$CHECK" "$remote_sha..$local_sha" || exit 1
+	fi
+done
