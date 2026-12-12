@@ -1,7 +1,11 @@
 {
-	"handlebars" : {
-		"package" : "@pattern-lab/engine-handlebars",
-		"fileExtensions" : ["hbs"],
-		"extend" : "/project/render-engines/handlebars/handlebars-extensions.cjs"
+	"//@engine" : "Handlebars, Pattern Lab's own engine; patterns and meta templates must exist as .hbs; paths relative to the project root",
+	"patternExtension" : "hbs",
+	"engines" : {
+		"handlebars" : {
+			"package" : "@pattern-lab/engine-handlebars",
+			"fileExtensions" : ["hbs"],
+			"extend" : "./render-engines/handlebars/handlebars-extensions.cjs"
+		}
 	}
 }

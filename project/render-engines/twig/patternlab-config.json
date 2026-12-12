@@ -1,14 +1,65 @@
 {
-	"twig" : {
-		"package" : "/project/render-engines/twig/twig-engine.cjs",
-		"fileExtensions" : ["twig"],
-		"extend" : "/project/render-engines/twig/twig-extensions.cjs",
-		"namespaces" : {
-			"atoms" : "./source/_patterns/atoms",
-			"molecules" : "./source/_patterns/molecules",
-			"organisms" : "./source/_patterns/organisms",
-			"templates" : "./source/_patterns/templates",
-			"pages" : "./source/_patterns/pages"
+	"//@engine" : "Twig itself, in PHP, through a PHP server the engine starts; the image has PHP only when ENGINE is twig (make use-engine); the engine only accepts its config under the key twig-php; paths relative to the project root",
+	"patternExtension" : "twig",
+	"engines" : {
+		"twig-php" : {
+			"package" : "./render-engines/twig/twig-engine.cjs",
+			"fileExtensions" : ["twig"],
+			"namespaces" : [
+				{
+					"id" : "uikit",
+					"recursive" : true,
+					"paths" : [
+						"./node_modules/@pattern-lab/uikit-workshop/views-twig"
+					]
+				},
+				{
+					"id" : "atoms",
+					"recursive" : true,
+					"paths" : [
+						"./source/_patterns/atoms"
+					]
+				},
+				{
+					"id" : "molecules",
+					"recursive" : true,
+					"paths" : [
+						"./source/_patterns/molecules"
+					]
+				},
+				{
+					"id" : "organisms",
+					"recursive" : true,
+					"paths" : [
+						"./source/_patterns/organisms"
+					]
+				},
+				{
+					"id" : "templates",
+					"recursive" : true,
+					"paths" : [
+						"./source/_patterns/templates"
+					]
+				},
+				{
+					"id" : "pages",
+					"recursive" : true,
+					"paths" : [
+						"./source/_patterns/pages"
+					]
+				}
+			],
+			"alterTwigEnv" : [
+				{
+					"file" : "./render-engines/twig/twig-extensions.php",
+					"functions" : [
+						"addCustomExtension"
+					]
+				}
+			]
 		}
+	},
+	"additions" : {
+		"engineCommands" : ["php"]
 	}
 }

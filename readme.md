@@ -355,48 +355,50 @@ To make it even more comfortable, we added this behavior automatically to the "c
 
 ### Extending the render engine
 
-You may add new functionality to the render engine(s), by adding stuff to the extension files inside the
-`render-engines` folder.
+You may add new functionality to the render engines by adding stuff to the extension files inside the
+`project/render-engines` folder:
 
-Either use
-- `render-engines/twig/twig-extensions.php` for the Node-based Twig engine (default)
-- `render-engines/twig-php/twig-php-extensions.php` for the PHP-based Twig engine
-- `render-engines/handlebard/handlebars-extensions.php` for the pattern-lab-integrated Handlebars engine
+- `render-engines/twing/twing-extensions.cjs` for Twing, the Node-based Twig engine (default)
+- `render-engines/twig/twig-extensions.php` for Twig itself, in PHP
+- `render-engines/handlebars/handlebars-extensions.cjs` for Pattern Lab's own Handlebars engine
+
+The engines offer the same helpers under the same names, so patterns keep working when you switch. If you add one,
+add it to the others as well, or your patterns are bound to a single engine from then on.
 
 
 
 ### Using other template engines
 
 By default, this project uses a Twig renderer based on Node, called ["Twing"](https://twing.nightlycommit.com/),
-but if you'd rather go with the default PHP renderer or Handlebars, that's easy to do as well.
+but if you'd rather go with the original Twig in PHP or with Handlebars, that's one command:
 
-#### TwigPHP
+```bash
+make use-engine ENGINE=twig
+```
 
-To switch to TwigPHP, you'll have to do these things:
+The engines are `twing`, `twig` and `handlebars`. Without `ENGINE`, `make use-engine` lists them and marks the one in
+use. The choice lives in `compose.yml` (`ENGINE`), so it travels with your project when you commit it. Only Twig
+needs PHP, so switching to or from it rebuilds the Docker image. A running dev server picks up the new engine after `make stop` and `make start`.
 
-1. Add the PHP CLI in `docker/pattern-lab/dockerfile`.
-   - add the contents of `render-engines/twig-php/install-php-cli.sh` (`apt-get install -y php-common php-cli`)
-     directly before `apt-get clean`
-2. Add the PHP renderer `package.json`
-   - add the dependency in `render-engines/twig-php/package.json` (`"@pattern-lab/engine-twig-php"`)
-     to the `devDependencies`
-3. Add the engine to `patternlab-config.json`
-   - add the engine definition inside `render-engines/twig-php/patternlab-config.json`
-     to the `engines` array inside the project's `patternlab-config.json`
-4. Remove the Node Twig engine (from `patternlab-config.json`, and optionally also from `package.json`)
+Every folder in `project/render-engines` with a `patternlab-config.json` is an engine: that file holds the engine's
+`patternExtension` and its one entry under `engines`, with paths relative to `project/`, and gets merged into the
+project's `patternlab-config.json` on every run (see `tasks/engine.js`).
 
-After these changes, don't forget to `make create` and to `make install` to get the new engine up and running.
 
+#### Twig
+
+Renders the same templates with Twig itself, in PHP, through a small PHP server the engine starts on its own.
+Nothing to convert, the demo patterns render the same as with Twing. Heads-up: `@pattern-lab/engine-twig-php` is
+deprecated on npm, just like Pattern Lab itself, and only accepts its config under the key `twig-php`, which is why
+`render-engines/twig/patternlab-config.json` still uses that name.
 
 
 #### Handlebars
 
-Switching to Handlebars is very straightforward, since it is a core dependency of Pattern Lab and installed and
-active as an engine anyway:
-
-Just remove all other engines from `patternlab-config.json` and you should be good to go.
-
-Optionally, you can remove the Node Twig engine from `package.json` as well.
+Pattern Lab's own engine. The demo patterns are Twig only, so Handlebars renders nothing until your patterns and the
+meta templates (`_head`, `_foot`) exist as `.hbs`, and both the switch and every build remind you of that. On its
+first run, Pattern Lab writes its default `.hbs` meta templates into `source/_meta`: replace them with your own, since
+the defaults lack this project's styles and scripts.
 
 
 

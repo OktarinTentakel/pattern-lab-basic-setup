@@ -41,7 +41,6 @@ function parseEmbedArguments(parser, stream, line, column){
 //###[ EXTENSIONS ]#####################################################################################################
 
 function setupExtensions(twing){
-
 	twing.addFunction(createFunction(
 		'debug',
 		(context, target) => {
@@ -55,8 +54,6 @@ function setupExtensions(twing){
 		{}
 	));
 
-
-
 	twing.addFunction(createFunction(
 		'get_type',
 		(context, value) => {
@@ -66,8 +63,6 @@ function setupExtensions(twing){
 		[{name : 'value'}],
 		{}
 	));
-
-
 
 	twing.addFunction(createFunction(
 		'merge',
@@ -85,8 +80,6 @@ function setupExtensions(twing){
 		{isVariadic : true}
 	));
 
-
-
 	twing.addFunction(createFunction(
 		'style_modifier',
 		function(context){
@@ -100,8 +93,6 @@ function setupExtensions(twing){
 		[],
 		{}
 	));
-
-
 
 	twing.addFunction(createFunction(
 		'content_image',
@@ -126,8 +117,6 @@ function setupExtensions(twing){
 		{}
 	));
 
-
-
 	twing.addFunction(createFunction(
 		'pattern',
 		(context, patternName, variables) => {
@@ -143,8 +132,6 @@ function setupExtensions(twing){
 		],
 		{}
 	));
-
-
 
 	const PATTERN_TAG = 'pattern';
 	twing.addTagHandler({
@@ -212,7 +199,6 @@ function setupExtensions(twing){
 			};
 		}
 	});
-
 }
 
 module.exports = setupExtensions;

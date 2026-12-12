@@ -19,8 +19,8 @@
 
 	"__comment_on_scripts" : "start restarts when a module it loaded changes, such as the tasks, the config, the engines and the global data the Twig engine requires",
 	"scripts" : {
-		"start" : "FORCE_COLOR=1 node --watch --watch-preserve-output tasks.js --task=start --project=$PROJECT --environment=$ENVIRONMENT --host=$HOST --port=$PORT --public-port=$PUBLIC_PORT --protocol=$PROTOCOL --dev-domain=$DEVDOMAIN",
-		"build" : "FORCE_COLOR=1 node tasks.js --task=build --project=$PROJECT --environment=$ENVIRONMENT",
+		"start" : "FORCE_COLOR=1 node --watch --watch-preserve-output tasks.js --task=start --project=$PROJECT --environment=$ENVIRONMENT --engine=$ENGINE --host=$HOST --port=$PORT --public-port=$PUBLIC_PORT --protocol=$PROTOCOL --dev-domain=$DEVDOMAIN",
+		"build" : "FORCE_COLOR=1 node tasks.js --task=build --project=$PROJECT --environment=$ENVIRONMENT --engine=$ENGINE",
 		"render-dummy-images" : "FORCE_COLOR=1 node tasks.js --task=render-dummy-images --project=$PROJECT --environment=$ENVIRONMENT",
 		"postinstall" : "patch-package"
 	},
@@ -41,8 +41,10 @@
 		"lodash" : "~4.18.1"
 	},
 
+	"__comment_on_devDependencies" : "@pattern-lab/engine-twig-php only runs with ENGINE=twig (make use-engine), and is installed for every engine, so one lock file serves them all",
 	"devDependencies" : {
 		"@pattern-lab/core" : "~6.1.0",
+		"@pattern-lab/engine-twig-php" : "~6.1.0",
 		"@pattern-lab/uikit-workshop" : "~6.1.0",
 		"browser-sync" : "~3.0.4",
 		"browserslist" : "~4.29.6",

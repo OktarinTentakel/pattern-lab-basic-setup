@@ -5,6 +5,10 @@ services:
          # the dockerfile copies nothing, so its own folder is all Docker needs to see, not the whole repository
          context: ./docker/pattern-lab
          dockerfile: dockerfile
+         # PHP for Twig; the Makefile passes ENGINE from the environment below, plain `docker compose build` gets the
+         # default (a map, unlike the environment, so the Makefile's `- ENGINE=` finds only the line below)
+         args:
+            ENGINE: ${ENGINE_IN_USE:-twing}
       image: oktarintentakel/pattern-lab-basic-setup
       volumes:
          - ./project:/project
@@ -27,6 +31,8 @@ services:
          - NO_UPDATE_NOTIFIER=true
          - PROJECT=demo
          - ENVIRONMENT=dev
+         # a folder in project/render-engines, switched with `make use-engine`, which also rebuilds the image for it
+         - ENGINE=twing
          - HOST=0.0.0.0
          - PORT=8443
          # the port the browser sees, for the URLs the start-up banner prints

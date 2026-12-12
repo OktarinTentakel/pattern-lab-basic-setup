@@ -1,8 +1,8 @@
 /*
  * ~PATTERN LAB~
  *
- * Creates and builds the Pattern Lab, and clears what builds leave behind. Its log goes into tasks/log.js, its own
- * watchers stay off, since tasks.js watches the sources itself.
+ * Creates and builds the Pattern Lab with the render engine from tasks/engine.js, and clears what builds leave
+ * behind. Its log goes into tasks/log.js, its own watchers stay off, since tasks.js watches the sources itself.
  *
  * One build at a time: Pattern Lab skips a build called while another runs, and never ends it.
  */
@@ -11,6 +11,7 @@
 
 //###[ IMPORTS ]########################################################################################################
 
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import {stripVTControlCharacters} from 'node:util';
 
@@ -21,9 +22,6 @@ import {deleteAsync as del} from 'del';
 import {log} from './log.js';
 import {ROOT_DIR, META_DIR, PUBLIC_DIR} from './paths.js';
 
-import patternLabConfig from '../patternlab-config.json' with {type : 'json'};
-import twigEngine from '../render-engines/twig/twig-engine.cjs';
-
 
 
 //###[ CONSTANTS ]######################################################################################################
@@ -32,8 +30,8 @@ const
 	BUILD_END_EVENT = 'patternlab-build-end',
 	// written by every build, read only by incremental builds, which "cleanPublic" in the config keeps off
 	DEPENDENCY_GRAPH_FILE = path.join(ROOT_DIR, 'dependencyGraph.json'),
-	// meta templates Pattern Lab writes for every installed engine, not only the one in use
-	FOREIGN_META_TEMPLATES = ['*.hbs', '*.mustache']
+	// core and the engines, each engine with its default meta templates in _meta/
+	PATTERN_LAB_PACKAGES_DIR = path.join(ROOT_DIR, 'node_modules', '@pattern-lab')
 ;
 
 
@@ -62,9 +60,27 @@ function bridgePatternLabLog(){
 
 
 
-// the meta folder holds Twig templates only
-async function removeForeignMetaTemplates(){
-	await del(FOREIGN_META_TEMPLATES.map(pattern => path.join(META_DIR, pattern)));
+// Pattern Lab writes its engines' default meta templates where none exist (mustache's always). Those of engines other
+// than the active one go again; the active engine's stay, it renders nothing without them. Only exact copies of a
+// default go: a meta template that differs is the project's, whatever its engine, and is never touched.
+async function removeForeignDefaultMetaTemplates(templateExtensions){
+	const foreignMetaFiles = (await fs.readdir(META_DIR))
+		.filter(file => !templateExtensions.includes(path.extname(file).slice(1)))
+	;
+
+	for( const file of foreignMetaFiles ){
+		const
+			metaFile = path.join(META_DIR, file),
+			metaTemplate = await fs.readFile(metaFile)
+		;
+
+		for await( const defaultFile of fs.glob(path.join(PATTERN_LAB_PACKAGES_DIR, '*', '_meta', file)) ){
+			if( metaTemplate.equals(await fs.readFile(defaultFile)) ){
+				await fs.rm(metaFile);
+				break;
+			}
+		}
+	}
 }
 
 
@@ -72,16 +88,17 @@ async function removeForeignMetaTemplates(){
 //###[ EXPORTS ]########################################################################################################
 
 /**
- * Creates the Pattern Lab from patternlab-config.json, with its log bridged into the tasks' log.
+ * Creates the Pattern Lab for a render engine, with its log bridged into the tasks' log.
  * Call it once per process: every call adds another log bridge.
  *
+ * @param {Object} engine - from loadEngine() in tasks/engine.js
  * @returns {Promise<Object>} the Pattern Lab instance, for renderPatternLab()
  */
-export async function createPatternLab(){
+export async function createPatternLab(engine){
 	bridgePatternLabLog();
 
-	const patternLab = patternLabFactory(patternLabConfig);
-	await removeForeignMetaTemplates();
+	const patternLab = patternLabFactory(engine.patternLabConfig);
+	await removeForeignDefaultMetaTemplates(engine.templateExtensions);
 
 	return patternLab;
 }
@@ -110,8 +127,13 @@ export async function renderPatternLab(patternLab){
 	await patternLab.build({watch : false});
 	const builtPatternLab = await buildEnd;
 
-	// the Twig engine caches compiled templates, a fresh environment lets the next build see changed ones
-	twigEngine.reload();
+	// engines that cache compiled templates (Twing) offer reload(), so the next build sees changed ones
+	Object.values(builtPatternLab.engines)
+		.filter(loadedEngine => typeof loadedEngine?.reload === 'function')
+		.forEach(loadedEngine => {
+			loadedEngine.reload();
+		})
+	;
 
 	const buildErrorCount = loggedErrorCount - errorCountBefore;
 	if( buildErrorCount > 0 ){

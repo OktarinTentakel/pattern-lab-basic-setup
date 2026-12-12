@@ -46,8 +46,11 @@ Inside `project/`:
 - **`source/app/`:** the client-side entry (`index.js`), environment singletons (`env/`) and Pattern Lab helpers
   (`pattern-lab/`). **`source/styles/`:** the stylesheet entry (`index.scss`), defines and globals; every pattern
   stylesheet is listed there with one `@use`.
-- **`render-engines/`:** one folder per engine. `twig/` is the default (Twing, in Node); `twig-php/` and
-  `handlebars/` hold what is needed to switch.
+- **`render-engines/`:** one folder per engine, each with a `patternlab-config.json` (its `patternExtension` and
+  `engines` entry, paths relative to `project/`) that `tasks/engine.js` merges into the main config at runtime, and
+  its extensions. `twing/` is the default (Twig in Node); `twig/` (Twig itself, PHP in the image; its config key
+  stays `twig-php`, the only one its Pattern Lab engine accepts) and `handlebars/`. `ENGINE` in `compose.yml` picks
+  one; `make use-engine` switches it.
 - **`tasks.js` and `tasks/`:** `tasks.js` defines the tasks and draws them (tasuku), the modules in `tasks/` do the
   work (Pattern Lab, scripts, styles, dummy images) and know nothing of tasuku. Log through `tasks/log.js`, never
   to stdout directly, or the task list tears.
@@ -80,6 +83,8 @@ make.
 - **`make build-prod`:** builds the production assets (`prod`) into `project/public/`.
 - **`make compile`:** builds every environment in one go; the Pattern Lab build is what stays in `project/public/`.
 - **`make render-dummy-images`:** renders missing dummy images configured in `patternlab-config.json`, locally.
+- **`make use-engine ENGINE=twing|twig|handlebars`:** switches the render engine (sets `ENGINE` in `compose.yml`,
+  rebuilds the image when PHP comes or goes); without `ENGINE`, lists the engines.
 - **`make install`, `make upgrade`, `make list-outdated`, `make update-browserslist`:** dependencies. Starting and
   building install missing ones on their own.
 - **`make open-shell`:** a shell in a fresh container; **`make attach-shell`:** in the running one.

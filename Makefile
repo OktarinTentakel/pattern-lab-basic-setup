@@ -15,7 +15,7 @@ help: ## shows this help
 	@printf '\n%s ___ _     %s\n' "$(CYAN)$(BOLD)" "$(RESET)"
 	@printf '%s| _ \\ |    %s\n' "$(CYAN)$(BOLD)" "$(RESET)"
 	@printf '%s|  _/ |__  %s  $(BOLD)%s$(RESET)\n' "$(CYAN)$(BOLD)" "$(RESET)" "$(PROJECT)"
-	@printf '%s|_| |____| %s  $(DIM)pattern lab$(RESET)\n' "$(CYAN)$(BOLD)" "$(RESET)"
+	@printf '%s|_| |____| %s  $(DIM)pattern lab, rendered with $(ENGINE_IN_USE)$(RESET)\n' "$(CYAN)$(BOLD)" "$(RESET)"
 	@awk 'BEGIN {FS = ":.*## "} \
 		/^###\[ .* \]/ {section = $$0; gsub(/^###\[ | \]#*$$/, "", section); next} \
 		/^[a-zA-Z_-]+:.*## / { \
@@ -35,6 +35,13 @@ SERVICE := dev
 
 # the project's name for the help header, from the one place it is set
 PROJECT := $(shell sed -n 's/^ *- PROJECT=//p' compose.yml)
+
+# the render engine in use, set in compose.yml by `make use-engine`; exported for the image's build argument there
+# (ENGINE itself is the parameter of `make use-engine`)
+export ENGINE_IN_USE := $(shell sed -n 's/^ *- ENGINE=//p' compose.yml)
+# every folder in project/render-engines with a config is an engine
+ENGINES := $(sort $(patsubst project/render-engines/%/patternlab-config.json,%,\
+	$(wildcard project/render-engines/*/patternlab-config.json)))
 
 # Compose v2 ships as a Docker plugin, older setups only have the standalone binary
 COMPOSE := $(shell \
@@ -144,6 +151,45 @@ compile: ## builds every environment in one go, before every commit
 .PHONY: render-dummy-images
 render-dummy-images: $(DEPENDENCIES) ## renders the missing dummy images configured in patternlab-config.json
 	$(RUN_AS_HOST_USER) $(SERVICE) npm run --silent render-dummy-images
+
+
+
+###[ RENDER ENGINES ]###################################################################################################
+
+# Sets ENGINE in compose.yml, the one place the engine is chosen, and rebuilds the image when PHP comes or goes with
+# Twig, which renders in PHP. Patterns are not converted: an engine without patterns in its format renders nothing,
+# hence the warning.
+.PHONY: use-engine
+use-engine: ## switches the render engine, e.g. ENGINE=handlebars; without ENGINE, lists the engines
+ifeq ($(ENGINE),)
+	@printf 'Render engines in project/render-engines, switch with `make use-engine ENGINE=<engine>`:\n'
+	@for engine in $(ENGINES); do \
+		if [ "$$engine" = '$(ENGINE_IN_USE)' ]; then \
+			printf '  $(CYAN)$(BOLD)%s$(RESET) (in use)\n' "$$engine"; \
+		else \
+			printf '  %s\n' "$$engine"; \
+		fi; \
+	done
+else
+	@case ' $(ENGINES) ' in \
+		*' $(ENGINE) '*) ;; \
+		*) printf '$(YELLOW)$(BOLD)Unknown engine "%s", choose one of: %s$(RESET)\n' '$(ENGINE)' '$(ENGINES)'; exit 1;; \
+	esac
+	sed -i.bak 's/^\( *- ENGINE=\).*$$/\1$(ENGINE)/' compose.yml && rm compose.yml.bak
+	@if [ '$(ENGINE)' != '$(ENGINE_IN_USE)' ] \
+		&& { [ '$(ENGINE)' = 'twig' ] || [ '$(ENGINE_IN_USE)' = 'twig' ]; }; \
+	then \
+		$(MAKE) --no-print-directory create ENGINE_IN_USE='$(ENGINE)'; \
+	fi
+	@extension="$$(sed -n 's/^[[:space:]]*"patternExtension" : "\(.*\)",*$$/\1/p' \
+		project/render-engines/$(ENGINE)/patternlab-config.json)"; \
+	if [ -z "$$(find project/source/_patterns -name "*.$$extension" | head -n 1)" ]; then \
+		printf '$(YELLOW)$(BOLD)No .%s patterns in project/source/_patterns yet:$(RESET) ' "$$extension"; \
+		printf '$(YELLOW)%s renders nothing until patterns and meta templates exist in its format$(RESET)\n' '$(ENGINE)'; \
+	fi
+	@printf '$(CYAN)$(BOLD)Rendering with $(ENGINE).$(RESET) '
+	@printf 'A running dev server picks it up after `make stop` and `make start`.\n'
+endif
 
 
 

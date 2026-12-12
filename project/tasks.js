@@ -4,6 +4,8 @@
  * Builds and serves the Pattern Lab, run by tasuku. Pick a task with --task:
  * - start: build everything, serve public/ with live reload and rebuild on changes
  * - build: build the Pattern Lab, the scripts and the styles into public/, for the environment given with --environment
+ *
+ * The Pattern Lab renders with the engine given with --engine, a folder in render-engines/ (see tasks/engine.js).
  * - render-dummy-images: render the missing placeholder images configured in patternlab-config.json
  *
  * The work itself lives in tasks/; this file runs it and shows it.
@@ -13,6 +15,7 @@
 
 //###[ IMPORTS ]########################################################################################################
 
+import path from 'node:path';
 import {styleText} from 'node:util';
 
 import task from 'tasuku';
@@ -32,6 +35,7 @@ import {
 	toProjectPath,
 } from './tasks/paths.js';
 import {drawTitle} from './tasks/banner.js';
+import {loadEngine} from './tasks/engine.js';
 import {createPatternLab, renderPatternLab, clearBuildOutput} from './tasks/pattern-lab.js';
 import {bundleScripts} from './tasks/scripts.js';
 import {compileStyles} from './tasks/styles.js';
@@ -55,6 +59,8 @@ const
 		? `${argv.environment}`.trim()
 		: 'dev'
 	,
+	// a folder in render-engines/, checked by tasks/engine.js
+	ENGINE = `${argv.engine ?? ''}`.trim() || 'twing',
 	HOST = `${argv.host ?? ''}`.trim() || '0.0.0.0',
 	PORT = parseInt(`${argv.port ?? ''}`.trim() || '443', 10),
 	// the port the browser uses, which differs from PORT when Docker maps it elsewhere on the host
@@ -169,6 +175,7 @@ function showStartUpDisplay(){
 				'environment',
 				`${styleText('bold', ENVIRONMENT)} ${styleText('gray', ENVIRONMENTS[ENVIRONMENT])}`
 			),
+			formatBannerEntry('engine', styleText('bold', ENGINE)),
 		]
 	;
 
@@ -225,14 +232,18 @@ function clearOutput(){
 
 
 function preparePatternLab(){
-	return task('loading pattern lab', async ({setStatus}) => {
+	return task('loading pattern lab', async ({setStatus, setOutput}) => {
 		setStatus('loading');
 
-		const patternLab = await createPatternLab();
+		const engine = loadEngine(ENGINE);
+		logWarnings(engine.warnings);
+
+		const patternLab = await createPatternLab(engine);
 
 		setStatus('loaded');
+		setOutput(`render engine ${engine.name}`);
 
-		return patternLab;
+		return {engine, patternLab};
 	});
 }
 
@@ -320,11 +331,15 @@ function serve(server){
 // The task ends once the watcher runs and reports through setStatus() and setOutput() afterwards: a task that stays
 // loading would redraw the list every 80ms for as long as the server runs. Rebuilds run one after another, since
 // Pattern Lab skips a build while another runs.
-function watch(server, patternLab){
+function watch(server, engine, patternLab){
 	return task('watching sources', async ({setStatus, setOutput}) => {
 		setStatus('watching');
 
-		const recentEvents = [];
+		const
+			patternLabExtensions = [...engine.templateExtensions, 'json', 'md'],
+			recentEvents = []
+		;
+
 		const fReport = message => {
 			recentEvents.push(`${formatTime(new Date())}  ${message}`);
 			if( recentEvents.length > WATCHER_EVENT_LINES ){
@@ -337,7 +352,7 @@ function watch(server, patternLab){
 
 		// what a changed file needs, by its extension; null for files no build reads
 		const fFindRebuild = targetPath => {
-			if( /\.(twig|json|md)$/.test(targetPath) ){
+			if( patternLabExtensions.includes(path.extname(targetPath).slice(1)) ){
 				return async () => {
 					await renderPatternLab(patternLab);
 					server.reload();
@@ -423,14 +438,14 @@ switch( TASK ){
 		const server = browserSync.create();
 
 		await clearOutput();
-		const {result : patternLab} = await preparePatternLab();
+		const {result : {engine, patternLab}} = await preparePatternLab();
 
 		// failures are logged, the watcher retries on the next save
 		await build(patternLab);
 
 		await Promise.all([
 			serve(server),
-			watch(server, patternLab),
+			watch(server, engine, patternLab),
 		]);
 	} break;
 
@@ -438,7 +453,7 @@ switch( TASK ){
 		showStartUpDisplay();
 
 		await clearOutput();
-		const {result : patternLab} = await preparePatternLab();
+		const {result : {patternLab}} = await preparePatternLab();
 		const failures = await build(patternLab);
 
 		if( failures.length > 0 ){

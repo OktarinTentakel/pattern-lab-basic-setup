@@ -1,266 +1,98 @@
+/*
+ * ~TWIG ENGINE~
+ *
+ * Pattern Lab's Twig engine (@pattern-lab/engine-twig-php), taught the project's pattern tag and function, so the
+ * lineage ("used in", "uses") lists patterns linked through `{% pattern 'molecules/form-field' %}` and
+ * `{{ pattern('atoms/text-input') }}`, as Twing's does. Rendering stays the package's; the tag and function
+ * themselves live in twig-extensions.php.
+ *
+ * The package's own lookup cannot place a pattern in a subfolder of its group (it drops the group from the path), so
+ * names in a pattern group are resolved here, the way twing/twing-engine.cjs does it; all others go to the package.
+ */
+
+
+
 //###[ IMPORTS ]########################################################################################################
 
 const
 	fs = require('node:fs'),
 	path = require('node:path'),
-	{
-		createEnvironment,
-		createFilesystemLoader,
-		createChainLoader,
-		createSource
-	} = require('twing'),
-	globalData = require('/project/source/_data/data.json')
+	engine = require('@pattern-lab/engine-twig-php')
 ;
+
+
+
+//###[ CONSTANTS ]######################################################################################################
+
+// the package's own expression, plus "pattern", as in twing/twing-engine.cjs
+const FIND_PARTIALS_RE = /{[%{]\s*.*?(?:extends|include|embed|from|import|use|pattern)\(?\s*['"](.+?)['"][\s\S]*?\)?\s*[%}]}/g;
+
+
+
+//###[ DATA ]###########################################################################################################
+
+// the absolute patterns folder, set from Pattern Lab's config in usePatternLabConfig()
+let patternsDir = null;
 
 
 
 //###[ HELPERS ]########################################################################################################
 
-function findFile(dir, fileName){
-	const files = fs.readdirSync(dir);
+// "molecules/form-field", as the pattern tag and function take it, to the namespaced file the engine resolves
+function toNamespacedName(partial){
+	if( partial.startsWith('@') || !partial.includes('/') || partial.endsWith('.twig') ) return partial;
 
-	for( const file of files ){
-		const
-			filePath = path.join(dir, file),
-			fileStat = fs.statSync(filePath)
-		;
-		if( fileStat.isDirectory() ){
-			const file = findFile(filePath, fileName);
-			if( !!file ){ return file; }
-		} else if( file.endsWith(fileName) ){
-			return filePath;
-		}
-	}
-
-	return undefined;
+	return `@${partial}.twig`;
 }
 
 
 
-//###[ LOADER ]#########################################################################################################
+function findFile(dir, fileName){
+	for( const entry of fs.readdirSync(dir, {withFileTypes : true}) ){
+		const entryPath = path.join(dir, entry.name);
 
-class PatternLabLoader {
-
-	constructor(){
-		this.patterns = new Map();
-		this.namespaces = new Map();
-	}
-
-
-	registerPartial(pattern){
-		if( !!pattern.patternPartial ){
-			this.patterns.set(pattern.patternPartial, pattern);
+		if( entry.isDirectory() ){
+			const file = findFile(entryPath, fileName);
+			if( file !== null ) return file;
+		} else if( entry.name === fileName ){
+			return entryPath;
 		}
 	}
 
-
-
-	getSource(name){
-		if( name.startsWith('@') ){
-			const nameParts = name.substring(1).split('/');
-			name = `${nameParts[0]}-${nameParts[1]}`;
-		} else if( name.includes('/') ){
-			const nameParts = name.split('/');
-			name = `${nameParts[0]}-${nameParts[nameParts.length-1]}`;
-		}
-
-		if( name.endsWith('.twig') ){
-			name = name.substring(0, name.length-5);
-		}
-
-		const
-			pattern = this.patterns.get(name),
-			template = pattern.extendedTemplate
-		;
-
-		return Promise.resolve(createSource(name, template));
-	}
-
-
-
-	getCacheKey(name){
-		return Promise.resolve(name);
-	}
-
-
-
-	isFresh(name){
-		return Promise.resolve(false);
-	}
-
-
-
-	exists(name){
-		return Promise.resolve(this.patterns.has(name));
-	}
-
-
-
-	resolve(){
-		return Promise.resolve(null);
-	}
+	return null;
 }
 
 
 
 //###[ ENGINE ]#########################################################################################################
 
-class TwigEngine {
+const
+	usePackagePatternLabConfig = engine.usePatternLabConfig,
+	findPackagePartial = engine.findPartial
+;
 
-	constructor(){
-		this.fileSystemLoader = createFilesystemLoader(fs);
-		this.patternLabLoader = new PatternLabLoader();
+engine.findPartialsRE = FIND_PARTIALS_RE;
 
-		this.engineName = 'twig';
-		this.engineFileExtension = '.twig';
-		this.reload();
+engine.usePatternLabConfig = function(config){
+	patternsDir = path.resolve(config.paths.source.patterns);
 
-		this.findPartialsRE = /{[%{]\s*.*?(?:extends|include|embed|from|import|use|pattern)\(?\s*['"](.+?)['"][\s\S]*?\)?\s*[%}]}/g;
-		this.metaPath = null;
-		this.namespaces = {};
-		this.config = {};
+	return usePackagePatternLabConfig.call(this, config);
+};
 
-		this.setupExtensions = null;
+// "@atoms/input-label.twig" to "atoms/forms/input-label.twig", the path Pattern Lab knows the pattern by
+engine.findPartial = function(partialString){
+	const
+		partial = toNamespacedName(partialString.replace(FIND_PARTIALS_RE, '$1')),
+		[, group, name] = partial.match(/^@([^/]+)\/(.+)$/) ?? [],
+		groupDir = (group !== undefined) ? path.join(patternsDir, group) : null
+	;
+
+	if( (groupDir !== null) && fs.existsSync(groupDir) ){
+		const file = findFile(groupDir, path.basename(name));
+		if( file !== null ) return path.relative(patternsDir, file).split(path.sep).join('/');
 	}
 
+	return findPackagePartial.call(this, partialString);
+};
 
-
-	reload(){
-		this.engine = createEnvironment(
-			createChainLoader([
-				this.fileSystemLoader,
-				this.patternLabLoader,
-			]),
-			{
-				globals : globalData
-			}
-		);
-
-		if( typeof this.setupExtensions === 'function' ){
-			this.setupExtensions(this.engine);
-		}
-	}
-
-
-
-	renderPattern(pattern, data){
-		let patternPath = pattern.relPath;
-
-		if( patternPath.startsWith(this.metaPath) ){
-			patternPath = patternPath.substring(this.metaPath.length+1);
-		}
-
-		if( patternPath.endsWith('.json') ){
-			if( patternPath.includes('~') ){
-				patternPath = `${patternPath.split('~')[0]}${this.engineFileExtension}`;
-			} else {
-				patternPath = `${patternPath.substring(0, patternPath.length - 5)}${this.engineFileExtension}`;
-
-			}
-		}
-
-		return this.engine.render(patternPath, data);
-	}
-
-
-
-	registerPartial(pattern){
-		this.patternLabLoader.registerPartial(pattern);
-	}
-
-
-
-	findPartials(pattern){
-		const matches = pattern.template.match(this.findPartialsRE);
-		return matches && matches.filter(match => {
-			// Filter out programmatically created includes.
-			// i.e. {% include '@namespace/icons/assets/' ~ name ~ '.svg' %}
-			return match.indexOf('~') === -1;
-		});
-	}
-
-
-
-	findPartial(partialString){
-		try {
-			let partial = partialString.replace(this.findPartialsRE, '$1');
-
-			if(
-				partial.startsWith('atoms/')
-				|| partial.startsWith('molecules/')
-				|| partial.startsWith('organisms/')
-			){
-				partial = `@${partial}.twig`;
-			}
-
-			const
-				selectedNamespaces = Object.keys(this.namespaces).filter(namespace => partial.includes(`@${namespace}`)),
-				selectedNamespace = (selectedNamespaces.length > 0) ? selectedNamespaces[0] : null,
-				selectedNamespacePath = !!selectedNamespace ? path.resolve(this.namespaces[selectedNamespace]) : null
-			;
-
-			let namespaceResolvedPartial = '';
-			if( !!selectedNamespacePath ){
-				const partialFile = findFile(selectedNamespacePath, partial.split('/')[1]);
-				if( !!partialFile ){
-					namespaceResolvedPartial = partialFile.replace(selectedNamespacePath, selectedNamespace);
-				}
-			}
-			return namespaceResolvedPartial || partial;
-		} catch(ex){
-			console.error(`Error "${ex}" occured when trying to find partial name in: ${partialString}`);
-			return null;
-		}
-	}
-
-	findPartial_new(){
-		return null;
-	}
-
-
-
-	findPartialsWithPatternParameters(){
-		return null;
-	}
-
-
-
-	findListItems(pattern){
-		return null;
-	}
-
-
-
-	spawnMeta(config){}
-
-
-
-	usePatternLabConfig(config){
-		this.config = config;
-		this.metaPath = path.resolve(config.paths.source.meta);
-
-		this.fileSystemLoader.addPath(config.paths.source.meta);
-		this.fileSystemLoader.addPath(config.paths.source.patterns);
-
-		if( !!config.engines?.twig ){
-			const namespaces = config.engines.twig.namespaces;
-			if( !!namespaces ){
-				this.namespaces = namespaces;
-				for( const namespaceName in namespaces ){
-					this.fileSystemLoader.addPath(namespaces[namespaceName], namespaceName);
-				}
-			}
-		}
-
-		if( !!config.engines.twig.extend ){
-			this.setupExtensions = require(config.engines.twig.extend);
-			this.setupExtensions(this.engine);
-		}
-	}
-
-}
-
-
-
-const engine = new TwigEngine();
 module.exports = engine;
