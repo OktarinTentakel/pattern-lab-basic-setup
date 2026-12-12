@@ -103,7 +103,10 @@ Rules for Changes
   by it and stays out of `prod`.
 - **Generated files are never edited by hand:** `project/public/` and `project/dependencyGraph.json`.
 - **Dependencies:** development tooling on `~` patch ranges; packages delivered to the browser exact and aliased under
-  `@client/` (see the readme).
+  `@client/` (see the readme). Security fixes for packages Pattern Lab pins go into the commented `overrides`, within
+  the same major only.
+- **npm never writes `package.json`:** it has its own layout (`"key" : value`, blank lines between groups, comments as
+  `__comment_on_<key>`), which npm would flatten. Copy the file, run npm, restore the copy, change the line by hand.
 - **Ask before touching the demo patterns' design:** they are the example implementation; tidy and document them,
   but do not redesign them unasked. *(Template only.)*
 

@@ -1,12 +1,13 @@
 {
-	"name": "pattern-lab-basic-setup",
-	"description": "use this project as a starting point for new pattern lab projects",
-	"author": "Sebastian Schlapkohl",
-	"version": "1.0.0",
-	"private": true,
-	"license": "MIT",
-	"type": "module",
-	"browserslist": [
+	"name" : "pattern-lab-basic-setup",
+	"description" : "use this project as a starting point for new pattern lab projects",
+	"author" : "Sebastian Schlapkohl",
+	"version" : "1.0.0",
+	"private" : true,
+	"license" : "MIT",
+	"type" : "module",
+
+	"browserslist" : [
 		"Chrome >= 110",
 		"ChromeAndroid >= 110",
 		"Android >= 110",
@@ -15,42 +16,55 @@
 		"iOS >= 16",
 		"Firefox >= 110"
 	],
-	"__comment_on_scripts": "start restarts when a module it loaded changes, such as the tasks, the config, the engines and the global data the Twig engine requires",
-	"scripts": {
-		"start": "FORCE_COLOR=1 node --watch --watch-preserve-output tasks.js --task=start --project=$PROJECT --environment=$ENVIRONMENT --host=$HOST --port=$PORT --public-port=$PUBLIC_PORT --protocol=$PROTOCOL --dev-domain=$DEVDOMAIN",
-		"build": "FORCE_COLOR=1 node tasks.js --task=build --project=$PROJECT --environment=$ENVIRONMENT",
-		"render-dummy-images": "FORCE_COLOR=1 node tasks.js --task=render-dummy-images --project=$PROJECT --environment=$ENVIRONMENT",
-		"postinstall": "patch-package"
+
+	"__comment_on_scripts" : "start restarts when a module it loaded changes, such as the tasks, the config, the engines and the global data the Twig engine requires",
+	"scripts" : {
+		"start" : "FORCE_COLOR=1 node --watch --watch-preserve-output tasks.js --task=start --project=$PROJECT --environment=$ENVIRONMENT --host=$HOST --port=$PORT --public-port=$PUBLIC_PORT --protocol=$PROTOCOL --dev-domain=$DEVDOMAIN",
+		"build" : "FORCE_COLOR=1 node tasks.js --task=build --project=$PROJECT --environment=$ENVIRONMENT",
+		"render-dummy-images" : "FORCE_COLOR=1 node tasks.js --task=render-dummy-images --project=$PROJECT --environment=$ENVIRONMENT",
+		"postinstall" : "patch-package"
 	},
-	"__comment_on_patches": "patches/ holds fixes for dependencies, applied by patch-package after every install; each patch names its version, and patch-package fails loudly once an update no longer matches it",
-	"__comment_on_allowScripts": "npm asks before running dependency install scripts; esbuild's checks its platform binary at install time instead of at the first build, core-js's only prints a donation banner",
-	"allowScripts": {
-		"core-js": false,
-		"esbuild": true
+	"__comment_on_patches" : "patches/ holds fixes for dependencies, applied by patch-package after every install; each patch names its version, and patch-package fails loudly once an update no longer matches it",
+
+	"__comment_on_allowScripts" : "npm asks before running dependency install scripts, by the package's real name, not its @client alias; esbuild's checks its platform binary at install time instead of at the first build, core-js's only prints a donation banner",
+	"allowScripts" : {
+		"core-js" : false,
+		"esbuild" : true
 	},
-	"devDependencies": {
-		"@pattern-lab/cli": "~6.1.0",
-		"@pattern-lab/core": "~6.1.0",
-		"@pattern-lab/uikit-workshop": "~6.1.0",
-		"browser-sync": "~3.0.4",
-		"browserslist": "~4.28.1",
-		"browserslist-to-esbuild": "~2.1.1",
-		"compression": "~1.8.1",
-		"core-js": "~3.48.0",
-		"del": "~8.0.1",
-		"esbuild": "~0.27.2",
-		"figlet": "~1.13.0",
-		"patch-package": "~8.0.1",
-		"postcss": "~8.5.6",
-		"postcss-preset-env": "~11.1.1",
-		"sass-embedded": "~1.97.3",
-		"sharp": "~0.35.6",
-		"tasuku": "~2.3.0",
-		"twing": "~7.2.2",
-		"watcher": "~2.3.1",
-		"yargs": "~17.7.2"
+
+	"__comment_on_overrides" : "security fixes within the same major for packages Pattern Lab and browser-sync pin to vulnerable versions; Pattern Lab is frozen at 6.1, so these stay until it is replaced",
+	"overrides" : {
+		"engine.io-client" : {
+			"ws" : "~8.23.2"
+		},
+		"js-yaml" : "~4.3.3",
+		"lodash" : "~4.18.1"
 	},
-	"dependencies": {
-		"@client/normalize.css": "npm:@csstools/normalize.css@12.1.1"
+
+	"devDependencies" : {
+		"@pattern-lab/core" : "~6.1.0",
+		"@pattern-lab/uikit-workshop" : "~6.1.0",
+		"browser-sync" : "~3.0.4",
+		"browserslist" : "~4.29.6",
+		"browserslist-to-esbuild" : "~2.1.1",
+		"compression" : "~1.8.2",
+		"del" : "~9.0.1",
+		"esbuild" : "~0.28.2",
+		"figlet" : "~1.13.0",
+		"patch-package" : "~8.0.1",
+		"postcss" : "~8.5.34",
+		"postcss-preset-env" : "~11.6.3",
+		"sass-embedded" : "~1.109.0",
+		"sharp" : "~0.35.6",
+		"tasuku" : "~2.3.0",
+		"twig-lexer" : "~0.9.2",
+		"twing" : "~7.3.1",
+		"watcher" : "~2.3.1",
+		"yargs" : "~18.2.1"
+	},
+
+	"dependencies" : {
+		"@client/core-js" : "npm:core-js@3.51.0",
+		"@client/normalize.css" : "npm:@csstools/normalize.css@12.1.1"
 	}
 }

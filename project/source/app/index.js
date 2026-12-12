@@ -6,6 +6,12 @@
 
 //###[ IMPORTS ]########################################################################################################
 
+// Polyfills come first, so every module below finds them in place. esbuild lowers new syntax for the browserslist,
+// but never adds missing APIs: import exactly the core-js module for each API the oldest listed browser lacks, and
+// drop the import once the browserslist moves past it. This one is an example: Promise.withResolvers() arrived in
+// Chrome 119, Firefox 121 and Safari 17.4.
+import '@client/core-js/stable/promise/with-resolvers';
+
 import {Config} from 'env/config.js';
 import {Context} from 'env/context';
 import {PROJECT_NAME} from 'env/defines';

@@ -38,6 +38,13 @@ const
 
 
 
+//###[ DATA ]###########################################################################################################
+
+// every error Pattern Lab has logged in this process, counted by the log bridge; a build compares it before and after
+let loggedErrorCount = 0;
+
+
+
 //###[ HELPERS ]########################################################################################################
 
 // warnings and errors only, since the info lines name every single pattern; without the error listener, Pattern Lab's
@@ -48,6 +55,7 @@ function bridgePatternLabLog(){
 	});
 
 	patternLabLogger.log.on('error', message => {
+		loggedErrorCount++;
 		log.error(`pattern lab | ${stripVTControlCharacters(`${message}`)}`);
 	});
 }
@@ -84,20 +92,31 @@ export async function createPatternLab(){
  * Builds the complete Pattern Lab into the public folder. Waits for Pattern Lab's end event, since its build()
  * resolves before the assets are copied.
  *
+ * Pattern Lab only logs patterns that fail to render and builds the rest, so the build counts the errors it logs and
+ * fails once it is done, with everything that did render in place.
+ *
  * @param {Object} patternLab - from createPatternLab(), not building at the moment
- * @throws {Error} what Pattern Lab throws for broken patterns or config
+ * @throws {Error} what Pattern Lab throws for broken patterns or config, or the count of errors it logged
  * @returns {Promise<Number>} the number of patterns built, variants included
  */
 export async function renderPatternLab(patternLab){
-	const buildEnd = new Promise(resolve => {
-		patternLab.events.once(BUILD_END_EVENT, resolve);
-	});
+	const
+		errorCountBefore = loggedErrorCount,
+		buildEnd = new Promise(resolve => {
+			patternLab.events.once(BUILD_END_EVENT, resolve);
+		})
+	;
 
 	await patternLab.build({watch : false});
 	const builtPatternLab = await buildEnd;
 
 	// the Twig engine caches compiled templates, a fresh environment lets the next build see changed ones
 	twigEngine.reload();
+
+	const buildErrorCount = loggedErrorCount - errorCountBefore;
+	if( buildErrorCount > 0 ){
+		throw new Error(`pattern lab | ${buildErrorCount} errors logged while building, see the log above`);
+	}
 
 	return builtPatternLab.patterns.length;
 }

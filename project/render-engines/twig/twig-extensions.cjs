@@ -1,10 +1,40 @@
 //###[ IMPORTS ]########################################################################################################
 
 const
-	{createFunction, createEmbedNode} = require('twing'),
-	{parseArguments} = require('twing/cjs/lib/tag-handler/include'),
+	{createArrayNode, createEmbedNode, createFunction} = require('twing'),
 	{Token} = require('twig-lexer')
 ;
+
+
+
+//###[ HELPERS ]########################################################################################################
+
+// the arguments after an embed's template name ("ignore missing", "with {…}", "only"), as twing's include and embed tags
+// read them; twing keeps its own reader internal, its exports map closes every deep import
+function parseEmbedArguments(parser, stream, line, column){
+	let
+		ignoreMissing = false,
+		variables = createArrayNode([], line, column),
+		only = false
+	;
+
+	if( stream.nextIf('NAME', 'ignore') ){
+		stream.expect('NAME', 'missing');
+		ignoreMissing = true;
+	}
+
+	if( stream.nextIf('NAME', 'with') ){
+		variables = parser.parseExpression(stream);
+	}
+
+	if( stream.nextIf('NAME', 'only') ){
+		only = true;
+	}
+
+	stream.expect('TAG_END');
+
+	return {variables, only, ignoreMissing};
+}
 
 
 
@@ -124,7 +154,7 @@ function setupExtensions(twing){
 				const
 					{line, column} = token,
 					parent = parser.parseExpression(stream),
-					embedArguments = parseArguments(parser, stream, line, column),
+					embedArguments = parseEmbedArguments(parser, stream, line, column),
 					variables = embedArguments.variables,
 					only = embedArguments.only,
 					ignoreMissing = false
