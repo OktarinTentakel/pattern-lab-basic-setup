@@ -1,0 +1,39 @@
+/*
+ * ~URLS~
+ *
+ * Helpers for URLs in stylesheets.
+ */
+
+
+
+@use 'sass:meta';
+@use 'sass:string';
+
+@use 'env/defines';
+
+
+
+/**
+ * Puts a root-absolute path below STATIC_PATH, the folder the build's static files are served from, like
+ * static_url() in the templates. Relative paths, protocol-relative and full URLs stay as they are.
+ *
+ * @param {String} $file-path - the file's path, root-absolute for static files of the build: '/fnt/hack/hack.woff2'
+ * @throws {Error} if $file-path is no string
+ * @returns {String} the path below STATIC_PATH, or $file-path as it is
+ *
+ * @example
+ * urls.static-url('/fnt/hack/hack-regular.woff2')
+ * // STATIC_PATH=/demo → '/demo/fnt/hack/hack-regular.woff2'
+ * // in url(), interpolate it in quotes: editors read a bare call there as a file name
+ **/
+@function static-url($file-path){
+	@if meta.type-of($file-path) != 'string' {
+		@error 'urls:static-url | $file-path must be a string, got "#{meta.inspect($file-path)}"';
+	}
+
+	@if (string.index($file-path, '/') != 1) or (string.index($file-path, '//') == 1) {
+		@return $file-path;
+	}
+
+	@return '#{defines.$C__STATIC_PATH__}#{$file-path}';
+}

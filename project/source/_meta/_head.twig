@@ -9,9 +9,9 @@
 		<meta charset="UTF-8"/>
 		<meta name="viewport" content="width=device-width"/>
 
-		<link rel="stylesheet" href="/css/app.css?{{ cacheBuster }}" media="all"/>
+		<link rel="stylesheet" href="{{ static_url('/css/app.css') }}?{{ cacheBuster }}" media="all"/>
 
-		<script src="/js/app.js?{{ cacheBuster }}" defer></script>
+		<script src="{{ static_url('/js/app.js') }}?{{ cacheBuster }}" defer></script>
 
 		<script>
 			__PATTERN_LAB_BASIC_SETUP__CONFIG = {

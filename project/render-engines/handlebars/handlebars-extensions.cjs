@@ -19,6 +19,17 @@ function stripOptions(args){
 
 
 
+// a root-absolute path ("/css/app.css") below STATIC_PATH, as the Twig engines do it; everything else as it is
+function toStaticUrl(filePath){
+	if( (typeof filePath !== 'string') || !/^\/(?!\/)/.test(filePath) ) return filePath;
+
+	const staticPath = `${process.env.STATIC_PATH ?? ''}`.replace(/\/+$/, '');
+
+	return `${staticPath}${filePath}`;
+}
+
+
+
 // "atoms/text/heading" as the partial Pattern Lab registers, "atoms-heading", as the Twig engine maps names
 function toPartialName(patternName){
 	const nameParts = `${patternName}`.replace(/^@/, '').split('/');
@@ -71,6 +82,10 @@ module.exports = function(handlebars){
 		} else {
 			return imageDefinitionOrDummyImageName;
 		}
+	});
+
+	handlebars.registerHelper('static_url', function(filePath){
+		return toStaticUrl(filePath);
 	});
 
 	handlebars.registerHelper('pattern', function(patternName, ...args){

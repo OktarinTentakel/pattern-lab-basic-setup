@@ -69,11 +69,14 @@ function formatSassMessage(message, span){
  * Compiles the styles into public/css/app.css, with a source map next to it that maps through both Sass and postcss.
  *
  * @param {String} environment - dev, pl or prod, set as $C__ENVIRONMENT__ before the entry's own default
+ * @param {Object} [options]
+ * @param {String} [options.staticPath=''] - the folder static files are served from, e.g. '/demo', set as
+ * $C__STATIC_PATH__
  * @throws {Error} Sass's error, with the failed location and an excerpt
  * @returns {Promise<{outputPath : String, warnings : String[]}>} the written file, relative to the project root, and
  * the warnings and @debug output of Sass and postcss, formatted for the log
  */
-export async function compileStyles(environment){
+export async function compileStyles(environment, {staticPath=''}={}){
 	const
 		warnings = [],
 		entrySource = fs.readFileSync(ENTRY_FILE, 'utf8'),
@@ -81,7 +84,9 @@ export async function compileStyles(environment){
 	;
 
 	// on the entry's first line, so the map's line numbers for the entry stay true
-	const sassResult = await sass.compileStringAsync(`$C__ENVIRONMENT__: ${environment}; ${entrySource}`, {
+	const environmentPrelude = `$C__ENVIRONMENT__: ${environment}; $C__STATIC_PATH__: '${staticPath}';`;
+
+	const sassResult = await sass.compileStringAsync(`${environmentPrelude} ${entrySource}`, {
 		url : pathToFileURL(ENTRY_FILE),
 		style : 'compressed',
 		// no byte order mark for non-ASCII output, which postcss would keep and a CMS concatenating stylesheets would

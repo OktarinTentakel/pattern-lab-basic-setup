@@ -1,7 +1,8 @@
 //###[ ENVIRONMENT ]####################################################################################################
 
 $C__ENVIRONMENT__: 'dev' !default;
-@use 'env/defines' with ($C__ENVIRONMENT__: $C__ENVIRONMENT__);
+$C__STATIC_PATH__: '' !default;
+@use 'env/defines' with ($C__ENVIRONMENT__: $C__ENVIRONMENT__, $C__STATIC_PATH__: $C__STATIC_PATH__);
 
 
 

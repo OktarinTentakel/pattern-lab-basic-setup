@@ -41,11 +41,14 @@ const
  * Bundles the scripts into public/js/app.js, with a source map next to it.
  *
  * @param {String} environment - dev, pl or prod, injected as C__ENVIRONMENT__
+ * @param {Object} [options]
+ * @param {String} [options.staticPath=''] - the folder static files are served from, e.g. '/demo', injected as
+ * C__STATIC_PATH__
  * @throws {Error} esbuild's error, listing every failed location
  * @returns {Promise<{outputPath : String, warnings : String[]}>} the written file, relative to the project root, and
  * esbuild's warnings, formatted for the log
  */
-export async function bundleScripts(environment){
+export async function bundleScripts(environment, {staticPath=''}={}){
 	const result = await esbuild.build({
 		entryPoints : [ENTRY_FILE],
 		outfile : OUT_FILE,
@@ -53,6 +56,7 @@ export async function bundleScripts(environment){
 		target : browserslistToEsbuild(),
 		define : {
 			C__ENVIRONMENT__ : `'${environment}'`,
+			C__STATIC_PATH__ : `'${staticPath}'`,
 		},
 		bundle : true,
 		minify : true,

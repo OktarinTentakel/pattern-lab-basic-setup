@@ -144,6 +144,113 @@ test('a broken script fails the build, the rest still built', async t => {
 
 
 
+test('the pl build links scripts, styles, images and fonts below STATIC_PATH', async t => {
+	const
+		projectDir = createProjectCopy(t),
+		{exitCode, output} = await runTasks(
+			projectDir,
+			['--task=build', '--environment=pl', '--engine=twing'],
+			{env : {STATIC_PATH : '/demo'}}
+		)
+	;
+
+	t.is(exitCode, 0, output);
+	t.regex(output, /static path\s+\/demo/);
+
+	const pages = listExpectedPatternPages(projectDir).map(page => fs.readFileSync(path.join(projectDir, page), 'utf8'));
+	t.true(pages.some(page => page.includes('href="/demo/css/app.css?')));
+	t.true(pages.some(page => page.includes('src="/demo/js/app.js?')));
+	t.false(pages.some(page => /(href|src|srcset)="\/(?!demo\/|\/)/.test(page)));
+
+	const styles = fs.readFileSync(path.join(projectDir, 'public', 'css', 'app.css'), 'utf8');
+	t.false(/url\(["']?\/(?!demo\/)/.test(styles));
+});
+
+
+
+test('the prod build bakes STATIC_PATH into styles and scripts', async t => {
+	const
+		projectDir = createProjectCopy(t),
+		{exitCode, output} = await runTasks(
+			projectDir,
+			['--task=build', '--environment=prod'],
+			{env : {STATIC_PATH : '/static/pattern-lab'}}
+		)
+	;
+
+	t.is(exitCode, 0, output);
+
+	const
+		styles = fs.readFileSync(path.join(projectDir, 'public', 'css', 'app.css'), 'utf8'),
+		scripts = fs.readFileSync(path.join(projectDir, 'public', 'js', 'app.js'), 'utf8')
+	;
+	t.regex(styles, /url\(["']?\/static\/pattern-lab\/fnt\//);
+	t.false(/url\(["']?\/(?!static\/pattern-lab\/)/.test(styles));
+	t.true(scripts.includes('/static/pattern-lab'));
+});
+
+
+
+test('without STATIC_PATH, static files stay at the root', async t => {
+	const
+		projectDir = createProjectCopy(t),
+		{exitCode, output} = await runTasks(projectDir, ['--task=build', '--environment=prod'], {env : {STATIC_PATH : ''}})
+	;
+
+	t.is(exitCode, 0, output);
+	t.regex(fs.readFileSync(path.join(projectDir, 'public', 'css', 'app.css'), 'utf8'), /url\(["']?\/fnt\//);
+});
+
+
+
+test('a STATIC_PATH that is no folder fails before building', async t => {
+	const {exitCode, output} = await runTasks(
+		createProjectCopy(t),
+		['--task=build', '--environment=pl'],
+		{env : {STATIC_PATH : 'demo/'}}
+	);
+
+	t.is(exitCode, 1);
+	t.regex(output, /STATIC_PATH "demo\/" is no folder/);
+});
+
+
+
+test('the dev server refuses a STATIC_PATH', async t => {
+	const {exitCode, output} = await runTasks(createProjectCopy(t), ['--task=start'], {env : {STATIC_PATH : '/demo'}});
+
+	t.is(exitCode, 1);
+	t.regex(output, /STATIC_PATH is for builds served from a subfolder/);
+});
+
+
+
+test('an unknown engine fails with its message, without a stack trace', async t => {
+	const {exitCode, output} = await runTasks(createProjectCopy(t), ['--task=build', '--engine=no-such-engine']);
+
+	t.is(exitCode, 1);
+	t.regex(output, /unknown engine "no-such-engine"/);
+	t.notRegex(output, /^\s+at /m);
+});
+
+
+
+test('an engine that fails to set up fails the build, naming the cause', async t => {
+	const projectDir = createProjectCopy(t);
+	fs.writeFileSync(
+		path.join(projectDir, 'render-engines', 'twing', 'twing-extensions.cjs'),
+		'throw new Error(\'probe extension failure\');\n'
+	);
+
+	const {exitCode, output} = await build(projectDir, 'pl');
+
+	t.is(exitCode, 1);
+	t.regex(output, /error.*probe extension failure/);
+	t.notRegex(output, /^\s+at /m);
+});
+
+
+
 test('an unknown task fails, naming the tasks there are', async t => {
 	const {exitCode, output} = await runTasks(createProjectCopy(t), ['--task=deploy']);
 

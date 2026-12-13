@@ -40,7 +40,8 @@ Inside `project/`:
 
 - **`source/_patterns/`:** the patterns, grouped by Atomic Design level. A pattern is a set of files with one base
   name: `.twig` (template), `.json` (data; variants as `name~variant.json`), `.md` (front matter with `title`, `order`,
-  `state`, plus its description), `.scss`, and `.js` where it has behavior.
+  `state`, plus its description), `.scss`, and `.js` where it has behavior. `make create-pattern` writes the first
+  four and lists the stylesheet (`tasks/pattern-scaffold.js`); keep what it writes in step with the demo patterns.
 - **`source/_meta/`:** the head and foot wrapped around every pattern page. **`source/_data/`:** global data for all
   templates.
 - **`source/app/`:** the client-side entry (`index.js`), environment singletons (`env/`) and Pattern Lab helpers
@@ -81,7 +82,8 @@ make.
 - **`make setup`:** prepares a fresh clone: checks Docker, activates the git hooks, builds the image, installs
   dependencies.
 - **`make start`:** builds everything and serves the Pattern Lab with watchers and live reload (`PORT=8443` if 443
-  is taken). **`make start-detached`**, **`make show-logs`** and **`make stop`** do the same in the background.
+  is taken, `PROTOCOL=http` for plain http on port 80, without the certificate warning, e.g. for automated checks).
+  **`make start-detached`**, **`make show-logs`** and **`make stop`** do the same in the background.
 - **`make restart`:** restarts the dev server, e.g. after a dependency update.
 - **`make build`:** builds the static Pattern Lab (`pl`) into `project/public/`.
 - **`make build-prod`:** builds the production assets (`prod`) into `project/public/`.
@@ -90,12 +92,17 @@ make.
 - **`make compile`:** builds every environment and runs the tests in one go; the Pattern Lab build is what stays in
   `project/public/`.
 - **`make render-dummy-images`:** renders missing dummy images configured in `patternlab-config.json`, locally.
+- **`make create-pattern PATTERN=level/group/name`:** creates a pattern's template (in the active engine's format),
+  data, docs and stylesheet, and lists the stylesheet in `source/styles/index.scss`; never overwrites.
 - **`make use-engine ENGINE=twing|twig|handlebars`:** switches the render engine (sets `ENGINE` in `compose.yml`,
   rebuilds the image when PHP comes or goes); without `ENGINE`, lists the engines.
 - **`make install`, `make upgrade`, `make list-outdated`, `make update-browserslist`:** dependencies. Starting and
   building install missing ones on their own.
 - **`make open-shell`:** a shell in a fresh container; **`make attach-shell`:** in the running one.
 - **`make teardown`:** removes container, image and `node_modules`; `make setup` restores them.
+- **`make setup-new-pattern-lab`:** the wizard that turns the template into a project (`tasks/new-pattern-lab.js`),
+  re-runnable; mounts the repository root, since it changes files on both levels. Keep it in step with the readme's
+  "start your own project" steps.
 
 Commit on the host, never inside the container: git-crypt lives on the host, and its filter is required, so commits in
 the container fail.
@@ -109,12 +116,17 @@ Rules for Changes
 -----------------
 
 - **Stay forkable:** whatever a new project has to rename, replace or delete belongs in the readme's "start your own
-  project" checklist. A change that adds such a thing updates the checklist in the same commit.
+  project" checklist, and where it can be automated, in `make setup-new-pattern-lab` as well. A change that adds such
+  a thing updates both in the same commit.
 - **Engines stay in step:** a function or tag added to one engine's extensions (`render-engines/*/`) gets the same
   name, arguments and output in the others, or a note in the readme why it cannot, and a case in
   `test/extensions.test.js` that holds them to it.
 - **One environment switch:** branch on `C__ENVIRONMENT__`, never on guessed signals. Pattern Lab-only code is fenced
   by it and stays out of `prod`.
+- **Static files root-absolute, below `STATIC_PATH`:** link them through `static_url()` in templates,
+  `urls.static-url()` (`styles/mixins/urls.scss`) in styles and `Config.get('staticPath')` in scripts, never relative
+  and never with a bare `/`; data keeps plain root-absolute paths. `STATIC_PATH` is baked in at build time
+  (`make build STATIC_PATH=/x`, same for `build-prod`), empty for the root.
 - **Generated files are never edited by hand:** `project/public/` and `project/dependencyGraph.json`.
 - **Dependencies:** development tooling on `~` patch ranges; packages delivered to the browser exact and aliased under
   `@client/` (see the readme). Security fixes for packages Pattern Lab pins go into the commented `overrides`, within

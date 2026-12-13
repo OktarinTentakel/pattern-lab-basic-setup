@@ -37,7 +37,10 @@ services:
          - PORT=8443
          # the port the browser sees, for the URLs the start-up banner prints
          - PUBLIC_PORT=${PORT:-443}
-         - PROTOCOL=https
+         # https with a self-signed certificate; `make start PROTOCOL=http` serves without one, on host port 80
+         - PROTOCOL=${PROTOCOL:-https}
          - DEVDOMAIN=pattern-lab-basic-setup.local-development.com
+         # the folder a build's static files are served from, empty for the root
+         - STATIC_PATH=${STATIC_PATH:-}
       # silent, so npm adds neither its script header nor a failure report when ctrl+c stops the server
       command: npm run --silent start

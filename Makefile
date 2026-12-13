@@ -43,6 +43,11 @@ export ENGINE_IN_USE := $(shell sed -n 's/^ *- ENGINE=//p' compose.yml)
 ENGINES := $(sort $(patsubst project/render-engines/%/patternlab-config.json,%,\
 	$(wildcard project/render-engines/*/patternlab-config.json)))
 
+# the dev server's protocol and host port, for compose.yml: https on 443, or plain http on 80 (`make start
+# PROTOCOL=http`, no certificate warning); PORT picks another host port for either (`make start PORT=8443`)
+export PROTOCOL ?= https
+export PORT ?= $(if $(filter http,$(PROTOCOL)),80,443)
+
 # Compose v2 ships as a Docker plugin, older setups only have the standalone binary
 COMPOSE := $(shell \
 	if docker compose version >/dev/null 2>&1; then echo 'docker compose'; else echo 'docker-compose'; fi \
@@ -82,6 +87,14 @@ setup: ## prepares a dev environment from scratch: hooks, image, dependencies
 	fi
 	@printf '$(CYAN)$(BOLD)Ready:$(RESET) `make start` serves the Pattern Lab, `make` lists every target.\n'
 
+# The wizard changes files on both levels, so the repository root is mounted for it, which the container otherwise
+# never sees. The dev server stops first, since a new name gives the container a new name too.
+.PHONY: setup-new-pattern-lab
+setup-new-pattern-lab: $(DEPENDENCIES) ## turns this template into your project, asking first; runs again any time
+	@$(MAKE) --no-print-directory stop
+	$(RUN_AS_HOST_USER) -v "$(CURDIR):/repository" -e REPOSITORY_DIR=/repository $(SERVICE) \
+		npm run --silent setup-new-pattern-lab
+
 # --rmi all, since --rmi local spares every image named in compose.yml, which ours is
 .PHONY: teardown
 teardown: ## removes the dev environment: container, image and node_modules (make setup restores it)
@@ -114,7 +127,7 @@ update-browserslist: $(DEPENDENCIES) ## updates the browser data behind the brow
 ###[ DEVELOPMENT ]######################################################################################################
 
 .PHONY: start
-start: $(DEPENDENCIES) ## serves the Pattern Lab with watchers and live reload (PORT=8443 if 443 is taken)
+start: $(DEPENDENCIES) ## serves the Pattern Lab with watchers and live reload (options: PORT=8443, PROTOCOL=http)
 	$(COMPOSE) up
 
 .PHONY: start-detached
@@ -129,13 +142,13 @@ show-logs: ## follows the output of the dev container, e.g. rebuild errors (ctrl
 stop: ## stops the dev container
 	$(COMPOSE) stop
 
-# keeps the container and its settings, so a changed compose.yml or PORT needs `make stop` and a new start
+# keeps the container and its settings, so a changed compose.yml, PORT or PROTOCOL needs `make stop` and a new start
 .PHONY: restart
 restart: $(DEPENDENCIES) ## restarts the dev container, e.g. after a dependency update
 	$(COMPOSE) restart
 
 .PHONY: build
-build: $(DEPENDENCIES) ## builds the static Pattern Lab (pl) into project/public
+build: $(DEPENDENCIES) ## builds the static Pattern Lab (pl) into project/public (STATIC_PATH=/folder for a subfolder)
 	$(RUN_AS_HOST_USER) -e ENVIRONMENT=pl $(SERVICE) npm run --silent build
 
 .PHONY: build-prod
@@ -143,10 +156,11 @@ build-prod: $(DEPENDENCIES) ## builds the production assets for a CMS (prod) int
 	$(RUN_AS_HOST_USER) -e ENVIRONMENT=prod $(SERVICE) npm run --silent build
 
 # Twig's tests need PHP, so they only run on an image built for it (`make use-engine ENGINE=twig`) and skip elsewhere;
-# the builds the tests run happen in temporary copies, project/public stays as it is
+# the builds the tests run happen in temporary copies, project/public stays as it is; the wizard's tests copy the
+# repository root, mounted read-only for them
 .PHONY: run-tests
 run-tests: $(DEPENDENCIES) ## runs the test suite: task modules, engine extensions, builds
-	$(RUN_AS_HOST_USER) $(SERVICE) npm test
+	$(RUN_AS_HOST_USER) -v "$(CURDIR):/repository:ro" -e REPOSITORY_DIR=/repository $(SERVICE) npm test
 
 # both builds write project/public, so prod goes first and the Pattern Lab build is what stays there
 .PHONY: compile
@@ -158,6 +172,16 @@ compile: ## builds every environment and runs the tests in one go, before every 
 .PHONY: render-dummy-images
 render-dummy-images: $(DEPENDENCIES) ## renders the missing dummy images configured in patternlab-config.json
 	$(RUN_AS_HOST_USER) $(SERVICE) npm run --silent render-dummy-images
+
+# in the format of the engine in use
+.PHONY: create-pattern
+create-pattern: $(DEPENDENCIES) ## creates a new pattern, e.g. PATTERN=molecules/forms/search-field
+ifeq ($(PATTERN),)
+	@printf '$(YELLOW)$(BOLD)Which pattern?$(RESET) e.g. `make create-pattern PATTERN=molecules/forms/search-field`\n'
+	@exit 1
+else
+	$(RUN_AS_HOST_USER) -e PATTERN='$(PATTERN)' $(SERVICE) npm run --silent create-pattern
+endif
 
 
 

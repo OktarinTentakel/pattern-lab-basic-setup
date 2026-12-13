@@ -4,9 +4,12 @@
  * Builds and serves the Pattern Lab, run by tasuku. Pick a task with --task:
  * - start: build everything, serve public/ with live reload and rebuild on changes
  * - build: build the Pattern Lab, the scripts and the styles into public/, for the environment given with --environment
+ * - render-dummy-images: render the missing placeholder images configured in patternlab-config.json
+ * - create-pattern: create the pattern given with --pattern (e.g. molecules/forms/search-field), see
+ *   tasks/pattern-scaffold.js
+ * - setup-new-pattern-lab: turn the template into a project of its own, asking first, see tasks/new-pattern-lab.js
  *
  * The Pattern Lab renders with the engine given with --engine, a folder in render-engines/ (see tasks/engine.js).
- * - render-dummy-images: render the missing placeholder images configured in patternlab-config.json
  *
  * The work itself lives in tasks/; this file runs it and shows it.
  */
@@ -40,6 +43,19 @@ import {createPatternLab, renderPatternLab, clearBuildOutput} from './tasks/patt
 import {bundleScripts} from './tasks/scripts.js';
 import {compileStyles} from './tasks/styles.js';
 import {renderMissingDummyImages} from './tasks/dummy-images.js';
+import {createPattern} from './tasks/pattern-scaffold.js';
+import {createPrompter} from './tasks/prompt.js';
+import {
+	findRepositoryDir,
+	readSetup,
+	askForPlan,
+	renameProject,
+	deleteHandoff,
+	dropHandoffFrame,
+	deletePagesWorkflow,
+	removeDemo,
+	listHandoffFrameSteps,
+} from './tasks/new-pattern-lab.js';
 
 
 
@@ -67,7 +83,12 @@ const
 	PUBLIC_PORT = parseInt(`${argv.publicPort ?? ''}`.trim() || `${PORT}`, 10),
 	PROTOCOL = (`${argv.protocol ?? ''}`.trim() === 'http') ? 'http' : 'https',
 	// a domain pointing to 127.0.0.1, for features that need one, such as cookies
-	DEV_DOMAIN = `${argv.devDomain ?? ''}`.trim()
+	DEV_DOMAIN = `${argv.devDomain ?? ''}`.trim(),
+	// the pattern create-pattern creates, checked by tasks/pattern-scaffold.js
+	PATTERN = `${argv.pattern ?? ''}`.trim(),
+	// the folder static files are served from, empty for the root; the render engines read it from the environment
+	// themselves, so it has to stay an environment variable
+	STATIC_PATH = `${process.env.STATIC_PATH ?? ''}`.trim()
 ;
 
 
@@ -86,6 +107,8 @@ const
 
 	// recent events the watcher task shows under its line
 	WATCHER_EVENT_LINES = 5,
+	// files a step of setup-new-pattern-lab lists before it only counts the rest
+	CHANGED_PATH_LINES = 8,
 
 	// files that Node loaded as modules, such as data.json, restart the server instead (node --watch)
 	WATCHED_DIRS = [PATTERNS_DIR, META_DIR, DATA_DIR, APP_DIR, STYLES_DIR],
@@ -179,6 +202,10 @@ function showStartUpDisplay(){
 		]
 	;
 
+	if( STATIC_PATH !== '' ){
+		lines.push(formatBannerEntry('static path', styleText('bold', STATIC_PATH)));
+	}
+
 	if( TASK === 'start' ){
 		lines.push(formatBannerEntry('server', styleText(['cyan', 'underline'], formatServerUrl('localhost'))));
 
@@ -204,6 +231,22 @@ function showStartUpDisplay(){
 
 	// no event, so no time and level
 	log.neutral(lines.join('\n'));
+}
+
+
+
+// a folder like "/pattern-lab-basic-setup", or nothing; the dev server always serves public/ at the root
+function assertStaticPath(){
+	if( STATIC_PATH === '' ) return;
+
+	if( TASK === 'start' ){
+		throw new Error('tasks | STATIC_PATH is for builds served from a subfolder, the dev server serves at the root');
+	}
+
+	// also keeps quotes out, which would break the Sass and esbuild values it is injected as
+	if( !/^(\/[\w.~-]+)+$/.test(STATIC_PATH) ){
+		throw new Error(`tasks | STATIC_PATH "${STATIC_PATH}" is no folder like "/pattern-lab-basic-setup"`);
+	}
 }
 
 
@@ -266,7 +309,7 @@ function buildScripts(){
 	return task('building scripts', async ({setStatus, setOutput}) => {
 		setStatus('building');
 
-		const {outputPath, warnings} = await bundleScripts(ENVIRONMENT);
+		const {outputPath, warnings} = await bundleScripts(ENVIRONMENT, {staticPath : STATIC_PATH});
 		logWarnings(warnings);
 
 		setStatus('built');
@@ -280,7 +323,7 @@ function buildStyles(){
 	return task('building styles', async ({setStatus, setOutput}) => {
 		setStatus('building');
 
-		const {outputPath, warnings} = await compileStyles(ENVIRONMENT);
+		const {outputPath, warnings} = await compileStyles(ENVIRONMENT, {staticPath : STATIC_PATH});
 		logWarnings(warnings);
 
 		setStatus('built');
@@ -362,7 +405,7 @@ function watch(server, engine, patternLab){
 
 			if( /\.js$/.test(targetPath) ){
 				return async () => {
-					logWarnings((await bundleScripts(ENVIRONMENT)).warnings);
+					logWarnings((await bundleScripts(ENVIRONMENT, {staticPath : STATIC_PATH})).warnings);
 					server.reload('*.js');
 					return 'rebuilt scripts, reloading';
 				};
@@ -370,7 +413,7 @@ function watch(server, engine, patternLab){
 
 			if( /\.scss$/.test(targetPath) ){
 				return async () => {
-					logWarnings((await compileStyles(ENVIRONMENT)).warnings);
+					logWarnings((await compileStyles(ENVIRONMENT, {staticPath : STATIC_PATH})).warnings);
 					server.reload('*.css');
 					return 'rebuilt styles, hot reloading';
 				};
@@ -422,6 +465,92 @@ function renderDummyImages(){
 
 
 
+// in the format of the engine in use; the dev server picks the new files up on its own
+function scaffoldPattern(){
+	return task(`creating pattern ${PATTERN}`, async ({setStatus, setOutput}) => {
+		setStatus('creating');
+
+		const
+			templateExtension = loadEngine(ENGINE).templateExtensions[0],
+			{createdPaths, updatedPaths} = createPattern(PATTERN, templateExtension)
+		;
+
+		setStatus('created');
+		setOutput([
+			...createdPaths.map(createdPath => `created ${createdPath}`),
+			...updatedPaths.map(updatedPath => `updated ${updatedPath}`),
+			'a script, where the pattern needs one, is yours to add',
+		].join('\n  '));
+	});
+}
+
+
+
+// Asks everything first, since tasuku takes the terminal over with its first task, then applies each part as a task
+// and logs what is left to do by hand.
+async function setupNewPatternLab(){
+	if( !process.stdin.isTTY ){
+		throw new Error('tasks | setup-new-pattern-lab asks questions and needs a terminal to ask them in');
+	}
+
+	const
+		repositoryDir = findRepositoryDir(),
+		setup = readSetup(repositoryDir),
+		prompter = createPrompter()
+	;
+
+	let plan;
+	try {
+		plan = await askForPlan(setup, prompter);
+	} finally {
+		prompter.close();
+	}
+
+	if( plan === null ){
+		log.info('new pattern lab | nothing changed');
+		return;
+	}
+
+	const parts = [
+		[plan.isRenaming, 'renaming the project', () => renameProject(repositoryDir, setup, plan.rename)],
+		[plan.isDeletingHandoff, 'deleting the template\'s handoff', () => deleteHandoff(repositoryDir)],
+		[plan.isDroppingHandoffFrame, 'removing the handoff frame', () => dropHandoffFrame(repositoryDir)],
+		[plan.isDeletingPagesWorkflow, 'removing the Pages workflow', () => deletePagesWorkflow(repositoryDir)],
+		[plan.isRemovingDemo, 'removing the demo', () => removeDemo(repositoryDir)],
+	];
+
+	const manualSteps = [];
+	for( const [isWanted, title, fApply] of parts ){
+		if( !isWanted ) continue;
+
+		const {result} = await task(title, async ({setStatus, setOutput}) => {
+			setStatus('changing');
+			const outcome = fApply();
+
+			const
+				shownPaths = outcome.changedPaths.slice(0, CHANGED_PATH_LINES),
+				hiddenCount = outcome.changedPaths.length - shownPaths.length
+			;
+			setStatus('done');
+			setOutput([...shownPaths, ...((hiddenCount > 0) ? [`and ${hiddenCount} more`] : [])].join('\n  '));
+
+			return outcome;
+		});
+
+		manualSteps.push(...result.manualSteps);
+	}
+
+	if( plan.isDeletingHandoff && !plan.isDroppingHandoffFrame ){
+		manualSteps.push(...listHandoffFrameSteps());
+	}
+
+	manualSteps.forEach(step => {
+		log.warn(`left to do: ${step}`);
+	});
+}
+
+
+
 //###[ SETUP ]##########################################################################################################
 
 prepareOutputForTasuku();
@@ -430,44 +559,65 @@ prepareOutputForTasuku();
 
 //###[ TASKS ]##########################################################################################################
 
-switch( TASK ){
-	case 'start': {
-		showStartUpDisplay();
-		keepAliveOnErrors();
+// A task that fails ends here, with its message in the log and exit code 1. Left to Node, the rejection would leave
+// the top-level await and print a stack trace, which only says where tasks.js threw, after the message the task list
+// already shows. The dev server stops as well, and node --watch starts it again on the next change to a loaded module.
+try {
+	assertStaticPath();
 
-		const server = browserSync.create();
+	switch( TASK ){
+		case 'start': {
+			showStartUpDisplay();
+			keepAliveOnErrors();
 
-		await clearOutput();
-		const {result : {engine, patternLab}} = await preparePatternLab();
+			const server = browserSync.create();
 
-		// failures are logged, the watcher retries on the next save
-		await build(patternLab);
+			await clearOutput();
+			const {result : {engine, patternLab}} = await preparePatternLab();
 
-		await Promise.all([
-			serve(server),
-			watch(server, engine, patternLab),
-		]);
-	} break;
+			// failures are logged, the watcher retries on the next save
+			await build(patternLab);
 
-	case 'build': {
-		showStartUpDisplay();
+			await Promise.all([
+				serve(server),
+				watch(server, engine, patternLab),
+			]);
+		} break;
 
-		await clearOutput();
-		const {result : {patternLab}} = await preparePatternLab();
-		const failures = await build(patternLab);
+		case 'build': {
+			showStartUpDisplay();
 
-		if( failures.length > 0 ){
+			await clearOutput();
+			const {result : {patternLab}} = await preparePatternLab();
+			const failures = await build(patternLab);
+
+			if( failures.length > 0 ){
+				process.exitCode = 1;
+			}
+		} break;
+
+		case 'render-dummy-images':
+			showStartUpDisplay();
+			await renderDummyImages();
+		break;
+
+		case 'create-pattern':
+			await scaffoldPattern();
+		break;
+
+		case 'setup-new-pattern-lab':
+			await setupNewPatternLab();
+		break;
+
+		default:
+			log.error(
+				`tasks | unknown task "${TASK}", choose one with `
+				+ '--task=start|build|render-dummy-images|create-pattern|setup-new-pattern-lab'
+			);
 			process.exitCode = 1;
-		}
-	} break;
-
-	case 'render-dummy-images':
-		showStartUpDisplay();
-		await renderDummyImages();
-	break;
-
-	default:
-		log.error(`tasks | unknown task "${TASK}", choose one with --task=start|build|render-dummy-images`);
-		process.exitCode = 1;
-	break;
+		break;
+	}
+} catch(error){
+	log.error(error.message);
+	process.exitCode = 1;
 }

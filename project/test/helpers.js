@@ -43,6 +43,31 @@ const
 	TWIG_RENDERER = path.join(TEST_DIR, 'twig-renderer.php')
 ;
 
+const
+	PROJECT_FOLDER = path.basename(ROOT_DIR),
+	// version control, editor settings, the project (copied on its own) and local scratch files
+	REPOSITORY_ENTRIES_LEFT_OUT = ['.git', '.idea', '.DS_Store', PROJECT_FOLDER, 'local'],
+	REPOSITORY_SOURCE_DIR = [process.env.REPOSITORY_DIR, path.dirname(ROOT_DIR)]
+		.filter(Boolean)
+		.find(candidate => fs.existsSync(path.join(candidate, 'compose.yml')))
+		?? null
+;
+
+// the repository root, which the tests of setup-new-pattern-lab copy; out of reach in a container without the mount
+export const IS_REPOSITORY_AVAILABLE = REPOSITORY_SOURCE_DIR !== null;
+
+
+
+/**
+ * Tells whether the repository root holds a file or folder, for tests of parts a project may have taken out.
+ *
+ * @param {String} relativePath - below the repository root, e.g. `.githooks`
+ * @returns {Boolean} false where the root is out of reach as well
+ */
+export function isInRepository(relativePath){
+	return IS_REPOSITORY_AVAILABLE && fs.existsSync(path.join(REPOSITORY_SOURCE_DIR, relativePath));
+}
+
 // Twig renders in PHP, which only an image built for it has (`make use-engine ENGINE=twig`); its tests skip elsewhere
 export const IS_PHP_AVAILABLE = spawnSync('php', ['--version'], {stdio : 'ignore'}).error === undefined;
 
@@ -149,6 +174,38 @@ export function createProjectCopy(t){
 
 
 /**
+ * Copies the repository root with a project copy inside, removed again when the test ends; for tests of what changes
+ * files on both levels. Tests needing it skip where the root is out of reach: make mounts it for the tests, a checkout
+ * has it above the project.
+ *
+ * @param {Object} t - the test's execution context
+ * @returns {{repositoryDir : String, projectDir : String}} the copy's absolute root, and the project inside it
+ */
+export function createRepositoryCopy(t){
+	const repositoryDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pattern-lab-repository-test-'));
+	t.teardown(() => {
+		fs.rmSync(repositoryDir, {recursive : true, force : true});
+	});
+
+	fs.readdirSync(REPOSITORY_SOURCE_DIR)
+		.filter(entry => !REPOSITORY_ENTRIES_LEFT_OUT.includes(entry))
+		.forEach(entry => {
+			fs.cpSync(path.join(REPOSITORY_SOURCE_DIR, entry), path.join(repositoryDir, entry), {recursive : true});
+		})
+	;
+
+	const projectDir = path.join(repositoryDir, PROJECT_FOLDER);
+	PROJECT_FILES.forEach(file => {
+		fs.cpSync(path.join(ROOT_DIR, file), path.join(projectDir, file), {recursive : true});
+	});
+	fs.symlinkSync(path.join(ROOT_DIR, 'node_modules'), path.join(projectDir, 'node_modules'), 'dir');
+
+	return {repositoryDir, projectDir};
+}
+
+
+
+/**
  * Imports a module from a project copy, fresh, with the copy's config and paths.
  *
  * @param {String} projectDir - from createProjectCopy()
@@ -166,13 +223,15 @@ export async function importFromCopy(projectDir, modulePath){
  *
  * @param {String} projectDir - from createProjectCopy()
  * @param {String[]} args - the arguments, e.g. `['--task=build', '--environment=pl']`
+ * @param {Object} [options]
+ * @param {Object} [options.env={}] - environment variables on top of the test's own, e.g. `{STATIC_PATH : '/demo'}`
  * @returns {Promise<{exitCode : Number, output : String}>} the exit code and everything written to stdout and stderr
  */
-export function runTasks(projectDir, args){
+export function runTasks(projectDir, args, {env={}}={}){
 	return new Promise((resolve, reject) => {
 		const child = spawn(process.execPath, ['tasks.js', ...args], {
 			cwd : projectDir,
-			env : {...process.env, FORCE_COLOR : '0', NO_UPDATE_NOTIFIER : 'true'},
+			env : {...process.env, FORCE_COLOR : '0', NO_UPDATE_NOTIFIER : 'true', ...env},
 		});
 
 		let output = '';

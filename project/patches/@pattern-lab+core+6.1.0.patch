@@ -29,6 +29,23 @@ index f55ff4a..dc3b9b3 100644
    };
  };
  
+diff --git a/node_modules/@pattern-lab/core/src/lib/pattern_engines.js b/node_modules/@pattern-lab/core/src/lib/pattern_engines.js
+index 71d4da8..a72ea94 100644
+--- a/node_modules/@pattern-lab/core/src/lib/pattern_engines.js
++++ b/node_modules/@pattern-lab/core/src/lib/pattern_engines.js
+@@ -141,6 +141,12 @@ const PatternEngines = Object.create({
+           }
+         } catch (err) {
+           errorMessage = err.message;
++          // patched: an engine that fails to load or set up is an error, not an info line nobody sees
++          if (err.message !== 'already loaded, skipping.') {
++            logger.error(
++              `Pattern Engine ${name} / package ${engineConfig.package} failed: ${err.message}`
++            );
++          }
+         } finally {
+           // report on the status of the engine, one way or another!
+           logger.info(
 diff --git a/node_modules/@pattern-lab/core/src/lib/ui_builder.js b/node_modules/@pattern-lab/core/src/lib/ui_builder.js
 index 8b3d7de..11fae63 100644
 --- a/node_modules/@pattern-lab/core/src/lib/ui_builder.js

@@ -118,6 +118,37 @@ const
 			expected : 'photo photo.jpg',
 		},
 		{
+			title : 'static_url keeps paths as they are without a static path',
+			twig : '{{ static_url("/css/app.css") }} {{ static_url(image) }}',
+			handlebars : '{{static_url "/css/app.css"}} {{static_url image}}',
+			data : {image : '/img/photo.jpg'},
+			env : {STATIC_PATH : ''},
+			expected : '/css/app.css /img/photo.jpg',
+		},
+		{
+			title : 'static_url puts root-absolute paths below the static path',
+			twig : '{{ static_url("/css/app.css") }} {{ static_url(image) }}',
+			handlebars : '{{static_url "/css/app.css"}} {{static_url image}}',
+			data : {image : '/img/photo.jpg'},
+			env : {STATIC_PATH : '/demo/'},
+			expected : '/demo/css/app.css /demo/img/photo.jpg',
+		},
+		{
+			title : 'static_url leaves relative, protocol-relative and full URLs alone',
+			twig : [
+				'{{ static_url("img/a.jpg") }}',
+				'{{ static_url("//cdn.test/b.jpg") }}',
+				'{{ static_url("https://c.test/c.jpg") }}',
+			].join(' '),
+			handlebars : [
+				'{{static_url "img/a.jpg"}}',
+				'{{static_url "//cdn.test/b.jpg"}}',
+				'{{static_url "https://c.test/c.jpg"}}',
+			].join(' '),
+			env : {STATIC_PATH : '/demo'},
+			expected : 'img/a.jpg //cdn.test/b.jpg https://c.test/c.jpg',
+		},
+		{
 			title : 'pattern renders a pattern with variables',
 			twig : '{{ pattern("atoms/heading", heading) }}',
 			handlebars : '{{pattern "atoms/heading" heading}}',
@@ -160,16 +191,33 @@ ENGINES.forEach(engine => {
 	CASES
 		.filter(testCase => testCase[engine.syntax] !== undefined)
 		.forEach(testCase => {
-			const fTest = engine.isAvailable ? test : test.skip;
+			// the engines read the environment while rendering, so cases that set it run one after another
+			const fTest = !engine.isAvailable
+				? test.skip
+				: ((testCase.env !== undefined) ? test.serial : test)
+			;
 
 			fTest(`${engine.name}: ${testCase.title}`, async t => {
-				const output = await engine.render(
-					testCase[engine.syntax],
-					testCase.data ?? {},
-					PATTERNS[engine.syntax]
-				);
+				const environmentBefore = {...process.env};
+				Object.assign(process.env, testCase.env ?? {});
 
-				t.is(output, testCase.expected);
+				try {
+					const output = await engine.render(
+						testCase[engine.syntax],
+						testCase.data ?? {},
+						PATTERNS[engine.syntax]
+					);
+
+					t.is(output, testCase.expected);
+				} finally {
+					Object.keys(testCase.env ?? {}).forEach(name => {
+						if( name in environmentBefore ){
+							process.env[name] = environmentBefore[name];
+						} else {
+							delete process.env[name];
+						}
+					});
+				}
 			});
 		})
 	;

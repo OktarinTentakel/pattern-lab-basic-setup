@@ -49,26 +49,34 @@ TypeScript and indented Syntax if needed (or removed).
 
 How do I start my own Pattern Lab based on this?
 ------------------------------------------------
-1. Copy/fork this repo.
-2. Edit `compose.yml`.
-   - change names of containers and images
-   - change project name (the start-up banner draws it) and development domain in the environment vars
-3. Edit `package.json`.
-   - change the project name and author
-   - change the license (don't forget the license file)
-   - add the browserslist you want to compile for
-4. Edit `patternlab-config.json`
-   - add your project's breakpoints to `ishViewportRange`
-   - change options according to [documentation](https://patternlab.io/docs/editing-the-configuration-options/),
-     but keep an eye out for comments for values you should not change
-5. Edit `app/env/defines.js`
-   - change `PROJECT_NAME` to your project's name
-   - change `PROJECT_NAMESPACE` to a technical namespace for your project,
-     which will be used for constants, storage names and everything needing to be globally unique;
-     the namespace is in lower snake-case and will be converted to other versions automatically
-6. Maybe base your readme on this file, but be careful to remove all the stuff that is not relevant to your project
-   and adapt the project naming and description
-7. Rework demo patterns into something representative of your project.
+
+Copy or fork this repository, run `make setup` (see below), then let the wizard do the chores:
+
+```bash
+make setup-new-pattern-lab
+```
+
+It asks for your project's names and whether to keep the handoff frame, the Pages workflow and the demo, shows the
+current values as defaults, and changes nothing before you confirm. Afterwards it lists what is left to do by hand.
+Run it again whenever you like, it starts from what the files say now.
+
+Breakpoints, the browserslist and this readme stay yours to adapt (steps 3 and 7, and the browserslist in step 2).
+If you'd rather do everything by hand, these are the steps:
+
+1. Copy or fork this repository.
+2. Rename the project:
+   - `compose.yml`: container and image names, `PROJECT` (the start-up banner draws it) and `DEVDOMAIN`
+   - `project/package.json`: name, description, author, license (and the `LICENSE` file), and the browserslist
+   - `project/source/app/env/defines.js`: `PROJECT_NAME`, and `PROJECT_NAMESPACE`, lower snake-case, for everything
+     that must be globally unique; the config global in `project/source/_meta/_head.twig` follows it in upper case
+3. Set your breakpoints in `ishViewportRange` in `project/patternlab-config.json`, and other options as
+   [Pattern Lab's documentation](https://patternlab.io/docs/editing-the-configuration-options/) describes.
+4. Delete `HANDOFF.md`, which only this template's key decrypts, and keep or drop its encryption as "Handoffs in Your
+   Own Project" in `AGENTS.md` describes; drop the rules marked as template only there.
+5. Keep `.github/workflows/pages.yml` and enable GitHub Pages with "GitHub Actions" as source, or delete it.
+6. Replace the demo patterns and their dummy images in `project/patternlab-config.json` with your own; keep the
+   `//###[ PATTERNS ]` header in `project/source/styles/index.scss`, `make create-pattern` lists stylesheets below it.
+7. Make this readme your project's.
 
 
 
@@ -117,7 +125,8 @@ which should start the container via `docker compose` providing a built Pattern 
 and file watchers being active, that trigger reloads on file changes.
 
 If port 443 is already taken on your machine, pick another one with `make start PORT=8443` and add the port to the
-URL below.
+URL below. Tired of waving the certificate warning through? `make start PROTOCOL=http` serves plain http on port 80
+(or on your `PORT`) instead.
 
 The Pattern Lab is automatically started in "incremental" mode, which means that everything gets built cleanly
 once on startup, and from then on, we only try to build things that actually changed.
@@ -168,6 +177,20 @@ make open-shell
 ```
 
 The container runs as your own user, so everything it writes into `project/` belongs to you, not to root.
+
+
+
+### Creating patterns
+
+No need to copy and rename a pattern's files by hand:
+
+```bash
+make create-pattern PATTERN=molecules/forms/search-field
+```
+
+creates a new pattern's files in the format of the engine in use, named alike and wired up, with its stylesheet
+listed in `source/styles/index.scss`. Nothing that exists is ever overwritten. A pattern without a group works too:
+`PATTERN=templates/article`. Scripts are yours to add where a pattern needs one.
 
 
 
@@ -378,7 +401,8 @@ make use-engine ENGINE=twig
 
 The engines are `twing`, `twig` and `handlebars`. Without `ENGINE`, `make use-engine` lists them and marks the one in
 use. The choice lives in `compose.yml` (`ENGINE`), so it travels with your project when you commit it. Only Twig
-needs PHP, so switching to or from it rebuilds the Docker image. A running dev server picks up the new engine after `make stop` and `make start`.
+needs PHP, so switching to or from it rebuilds the Docker image. A running dev server picks up the new engine after
+`make stop` and `make start`.
 
 Every folder in `project/render-engines` with a `patternlab-config.json` is an engine: that file holds the engine's
 `patternExtension` and its one entry under `engines`, with paths relative to `project/`, and gets merged into the
@@ -426,12 +450,49 @@ make build-prod
 
 
 
+### Serving from a subfolder
+
+Both builds link their static files (styles, scripts, fonts, images) root-absolute, as `/css/app.css`. If they are
+served from a folder instead, say the Pattern Lab on a project page, or the production assets wherever your CMS puts
+them, tell the build where:
+
+```bash
+make build STATIC_PATH=/pattern-lab-basic-setup
+make build-prod STATIC_PATH=/static/pattern-lab
+```
+
+The path is baked in at build time, one build per target folder, and goes everywhere a static file is linked:
+
+- **Templates:** `static_url('/img/photo.jpg')` (Twig) or `{{static_url "/img/photo.jpg"}}` (Handlebars) puts a
+  root-absolute path below it; relative paths and full URLs stay as they are. Data keeps its paths root-absolute,
+  the template wraps them, so nothing is prefixed twice. A CMS rendering these templates itself needs a `static_url`
+  of its own that does the same.
+- **Styles:** `url('#{urls.static-url('/fnt/hack/hack-regular.woff2')}')` (`styles/mixins/urls.scss`), the same
+  rules as in the templates. Interpolated in quotes, since editors take a bare call inside `url()` for a file name.
+  Keep URLs in stylesheets root-absolute, never relative.
+- **Scripts:** `Config.get('staticPath')`, ending in a slash as well.
+
+The dev server always serves at the root and refuses a `STATIC_PATH`.
+
+
+
+### Published demo
+
+`.github/workflows/pages.yml` builds the Pattern Lab on every push to `main` (or when started by hand in the
+Actions tab) and publishes it on GitHub Pages, below the repository's name as `STATIC_PATH`. Pages has to be enabled
+once, with "GitHub Actions" as its source; with a custom domain, the site lives at the root, so set `STATIC_PATH` to
+an empty value in the workflow.
+
+
+
 ### Before committing
 
-To build every environment in one go, making sure none of them breaks, use
+To build every environment in one go and run the tests, making sure nothing breaks, use
 
 ```bash
 make compile
 ```
 
-It builds the production assets first and the Pattern Lab last, so the Pattern Lab is what stays in `/public`.
+It builds the production assets first and the Pattern Lab last, so the Pattern Lab is what stays in `/public`. The
+tests alone run with `make run-tests`; they build in temporary copies of the project, so your `/public` stays as it
+is. The Twig engine's tests need PHP and only run on an image built for it (`make use-engine ENGINE=twig`).

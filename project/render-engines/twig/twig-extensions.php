@@ -143,6 +143,13 @@ function addCustomExtension(Environment &$env, $config) {
 		}
 	}));
 
+	// a root-absolute path ("/css/app.css") below STATIC_PATH, for a build served from a subfolder; the PHP server
+	// inherits the environment of the tasks; everything else as it is
+	$env->addFunction(new TwigFunction('static_url', function($filePath){
+		if( !is_string($filePath) || !preg_match('#^/(?!/)#', $filePath) ) return $filePath;
+		return rtrim(getenv('STATIC_PATH') ?: '', '/').$filePath;
+	}));
+
 	$env->addExtension(new PatternExtension());
 
 	$env->addFunction(new TwigFunction('pattern', function($patternName, $variables = []) use ($env){

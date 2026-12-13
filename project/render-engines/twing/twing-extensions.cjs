@@ -46,6 +46,18 @@ function toPlainObject(value){
 
 
 
+// a root-absolute path ("/css/app.css") below STATIC_PATH (e.g. "/pattern-lab-basic-setup"), for a build served
+// from a subfolder; everything else (relative, protocol-relative, full URLs, no string) as it is
+function toStaticUrl(filePath){
+	if( (typeof filePath !== 'string') || !/^\/(?!\/)/.test(filePath) ) return filePath;
+
+	const staticPath = `${process.env.STATIC_PATH ?? ''}`.replace(/\/+$/, '');
+
+	return `${staticPath}${filePath}`;
+}
+
+
+
 //###[ EXTENSIONS ]#####################################################################################################
 
 function setupExtensions(twing){
@@ -123,6 +135,13 @@ function setupExtensions(twing){
 			}
 		},
 		[{name : 'imageDefinitionOrDummyImageName'}],
+		{}
+	));
+
+	twing.addFunction(createFunction(
+		'static_url',
+		(context, filePath) => Promise.resolve(toStaticUrl(filePath)),
+		[{name : 'filePath'}],
 		{}
 	));
 

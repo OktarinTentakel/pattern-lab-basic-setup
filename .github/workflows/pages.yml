@@ -1,0 +1,54 @@
+name: Pages
+
+# The Pattern Lab as a demo on GitHub Pages. Needs Pages enabled once, with "GitHub Actions" as its source (repository
+# settings, Pages); until then the deploy job fails, the Test workflow is unaffected. A fork without a demo deletes
+# this file.
+on:
+   push:
+      branches:
+         - main
+   workflow_dispatch:
+
+# one deployment at a time, and the newest wins
+concurrency:
+   group: pages
+   cancel-in-progress: true
+
+jobs:
+   # node as in the Test workflow; project pages live below the repository's name, a user or organization site
+   # (<owner>.github.io) at the root, which a custom domain needs as well: set STATIC_PATH to '' then
+   build:
+      runs-on: ubuntu-latest
+      permissions:
+         contents: read
+      defaults:
+         run:
+            working-directory: project
+      env:
+         ENGINE: twing
+         ENVIRONMENT: pl
+         STATIC_PATH: /${{ github.event.repository.name }}
+      steps:
+         - uses: actions/checkout@v7
+         - uses: actions/setup-node@v7
+           with:
+              node-version: 26.15.x
+         - run: npm ci
+         - run: npm run --silent build
+         - uses: actions/configure-pages@v6
+         - uses: actions/upload-pages-artifact@v5
+           with:
+              path: project/public
+
+   deploy:
+      needs: build
+      runs-on: ubuntu-latest
+      permissions:
+         pages: write
+         id-token: write
+      environment:
+         name: github-pages
+         url: ${{ steps.deployment.outputs.page_url }}
+      steps:
+         - id: deployment
+           uses: actions/deploy-pages@v5

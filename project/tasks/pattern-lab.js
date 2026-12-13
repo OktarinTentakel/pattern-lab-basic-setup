@@ -91,13 +91,25 @@ async function removeForeignDefaultMetaTemplates(templateExtensions){
  * Creates the Pattern Lab for a render engine, with its log bridged into the tasks' log.
  * Call it once per process: every call adds another log bridge.
  *
+ * Pattern Lab loads the engines here and only logs a failure (an engine package or extension file that throws), so
+ * creating fails once it is done, instead of every pattern failing later for want of an engine.
+ *
  * @param {Object} engine - from loadEngine() in tasks/engine.js
+ * @throws {Error} when Pattern Lab logged errors while loading the engines
  * @returns {Promise<Object>} the Pattern Lab instance, for renderPatternLab()
  */
 export async function createPatternLab(engine){
 	bridgePatternLabLog();
 
-	const patternLab = patternLabFactory(engine.patternLabConfig);
+	const
+		errorCountBefore = loggedErrorCount,
+		patternLab = patternLabFactory(engine.patternLabConfig)
+	;
+
+	if( loggedErrorCount > errorCountBefore ){
+		throw new Error(`pattern lab | the ${engine.name} engine failed to load, see the log above`);
+	}
+
 	await removeForeignDefaultMetaTemplates(engine.templateExtensions);
 
 	return patternLab;
