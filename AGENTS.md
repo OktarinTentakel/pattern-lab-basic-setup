@@ -54,6 +54,10 @@ Inside `project/`:
 - **`tasks.js` and `tasks/`:** `tasks.js` defines the tasks and draws them (tasuku), the modules in `tasks/` do the
   work (Pattern Lab, scripts, styles, dummy images) and know nothing of tasuku. Log through `tasks/log.js`, never
   to stdout directly, or the task list tears.
+- **`test/`:** the AVA suite (`*.test.js`, support code beside it): the task modules, the engine extensions with the
+  same cases in every engine, and complete builds. Tests that change files or build work in a temporary copy of the
+  project (`createProjectCopy()` in `test/helpers.js`), never in the project itself. Twig's cases need PHP and skip
+  without it.
 - **`patches/`:** fixes for dependencies, applied by patch-package after every install. Each is named for one
   version; an update that no longer matches fails the install loudly, so check whether the fix is still needed.
 - **`public/`:** build output, ignored, never edited.
@@ -81,7 +85,10 @@ make.
 - **`make restart`:** restarts the dev server, e.g. after a dependency update.
 - **`make build`:** builds the static Pattern Lab (`pl`) into `project/public/`.
 - **`make build-prod`:** builds the production assets (`prod`) into `project/public/`.
-- **`make compile`:** builds every environment in one go; the Pattern Lab build is what stays in `project/public/`.
+- **`make run-tests`:** runs the test suite; Twig's cases only run on an image with PHP (`make use-engine
+  ENGINE=twig`), CI runs them too.
+- **`make compile`:** builds every environment and runs the tests in one go; the Pattern Lab build is what stays in
+  `project/public/`.
 - **`make render-dummy-images`:** renders missing dummy images configured in `patternlab-config.json`, locally.
 - **`make use-engine ENGINE=twing|twig|handlebars`:** switches the render engine (sets `ENGINE` in `compose.yml`,
   rebuilds the image when PHP comes or goes); without `ENGINE`, lists the engines.
@@ -93,7 +100,8 @@ make.
 Commit on the host, never inside the container: git-crypt lives on the host, and its filter is required, so commits in
 the container fail.
 
-Run `make compile` before every commit; every environment must build.
+Run `make compile` before every commit; every environment must build and every test pass. A change to an engine's
+extensions also runs the tests on the Twig image, so all three engines are checked.
 
 
 
@@ -103,7 +111,8 @@ Rules for Changes
 - **Stay forkable:** whatever a new project has to rename, replace or delete belongs in the readme's "start your own
   project" checklist. A change that adds such a thing updates the checklist in the same commit.
 - **Engines stay in step:** a function or tag added to one engine's extensions (`render-engines/*/`) gets the same
-  name, arguments and output in the others, or a note in the readme why it cannot.
+  name, arguments and output in the others, or a note in the readme why it cannot, and a case in
+  `test/extensions.test.js` that holds them to it.
 - **One environment switch:** branch on `C__ENVIRONMENT__`, never on guessed signals. Pattern Lab-only code is fenced
   by it and stays out of `prod`.
 - **Generated files are never edited by hand:** `project/public/` and `project/dependencyGraph.json`.

@@ -38,6 +38,14 @@ function parseEmbedArguments(parser, stream, line, column){
 
 
 
+// twing turns hash literals in templates ({key : value}) into Maps, while data from JSON arrives as plain objects;
+// the functions treat both alike, as the other engines do
+function toPlainObject(value){
+	return (value instanceof Map) ? Object.fromEntries(value) : value;
+}
+
+
+
 //###[ EXTENSIONS ]#####################################################################################################
 
 function setupExtensions(twing){
@@ -57,7 +65,8 @@ function setupExtensions(twing){
 	twing.addFunction(createFunction(
 		'get_type',
 		(context, value) => {
-			if( [null, undefined].includes(value) ) return Promise.resolve(`${value}`.toLowerCase());
+			if( [null, undefined].includes(value) ) return Promise.resolve('null');
+			if( value instanceof Map ) return Promise.resolve('object');
 			return Promise.resolve(Object.prototype.toString.call(value).slice(8, -1).toLowerCase());
 		},
 		[{name : 'value'}],
@@ -67,11 +76,11 @@ function setupExtensions(twing){
 	twing.addFunction(createFunction(
 		'merge',
 		function(context, base, ...extensions){
-			extensions = [base]
-				.concat(extensions.map(extension => Object.fromEntries(extension.entries())))
-				.filter(extension => typeof extension === 'object')
+			const objects = [base, ...extensions]
+				.map(value => toPlainObject(value))
+				.filter(value => typeof value === 'object')
 			;
-			return Promise.resolve(Object.assign({}, ...extensions));
+			return Promise.resolve(Object.assign({}, ...objects));
 		},
 		[
 			{name : 'base'},

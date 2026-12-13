@@ -84,6 +84,9 @@ export async function compileStyles(environment){
 	const sassResult = await sass.compileStringAsync(`$C__ENVIRONMENT__: ${environment}; ${entrySource}`, {
 		url : pathToFileURL(ENTRY_FILE),
 		style : 'compressed',
+		// no byte order mark for non-ASCII output, which postcss would keep and a CMS concatenating stylesheets would
+		// find mid-file; the pages declare UTF-8, which stylesheets inherit
+		charset : false,
 		loadPaths : STYLE_DIRS,
 		sourceMap : true,
 		sourceMapIncludeSources : hasSourcesContent,

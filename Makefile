@@ -22,7 +22,7 @@ help: ## shows this help
 			if( section != "" ){ printf "\n$(YELLOW)$(BOLD)%s$(RESET)\n", section; section = "" } \
 			printf "  $(CYAN)make %-22s$(RESET)%s\n", $$1, $$2 \
 		}' $(MAKEFILE_LIST)
-	@printf '\n$(DIM)Starting and building install missing dependencies on their own.$(RESET)\n\n'
+	@printf '\n$(DIM)Starting, building and testing install missing dependencies on their own.$(RESET)\n\n'
 
 
 
@@ -142,11 +142,18 @@ build: $(DEPENDENCIES) ## builds the static Pattern Lab (pl) into project/public
 build-prod: $(DEPENDENCIES) ## builds the production assets for a CMS (prod) into project/public
 	$(RUN_AS_HOST_USER) -e ENVIRONMENT=prod $(SERVICE) npm run --silent build
 
+# Twig's tests need PHP, so they only run on an image built for it (`make use-engine ENGINE=twig`) and skip elsewhere;
+# the builds the tests run happen in temporary copies, project/public stays as it is
+.PHONY: run-tests
+run-tests: $(DEPENDENCIES) ## runs the test suite: task modules, engine extensions, builds
+	$(RUN_AS_HOST_USER) $(SERVICE) npm test
+
 # both builds write project/public, so prod goes first and the Pattern Lab build is what stays there
 .PHONY: compile
-compile: ## builds every environment in one go, before every commit
+compile: ## builds every environment and runs the tests in one go, before every commit
 	$(MAKE) --no-print-directory build-prod
 	$(MAKE) --no-print-directory build
+	$(MAKE) --no-print-directory run-tests
 
 .PHONY: render-dummy-images
 render-dummy-images: $(DEPENDENCIES) ## renders the missing dummy images configured in patternlab-config.json

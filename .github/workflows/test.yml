@@ -5,6 +5,31 @@ on:
    pull_request:
 
 jobs:
+   # Node as in docker/pattern-lab/dockerfile; both environments must build with the default engine, as `make compile`
+   # asks locally. The runner has PHP, so Twig's tests run here, while they skip in an image without it.
+   test:
+      runs-on: ubuntu-latest
+      permissions:
+         contents: read
+      defaults:
+         run:
+            working-directory: project
+      env:
+         ENGINE: twing
+      steps:
+         - uses: actions/checkout@v7
+         - uses: actions/setup-node@v7
+           with:
+              node-version: 26.15.x
+         - run: npm ci
+         - run: npm test
+         - run: npm run --silent build
+           env:
+              ENVIRONMENT: prod
+         - run: npm run --silent build
+           env:
+              ENVIRONMENT: pl
+
    # the hooks stop plain text locally; this only makes a leak that slipped past them loud, it cannot undo it
    handoff:
       runs-on: ubuntu-latest

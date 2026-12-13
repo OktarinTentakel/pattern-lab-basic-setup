@@ -39,8 +39,9 @@ module.exports = function(handlebars){
 		}
 	});
 
+	// a missing value is null, as the Twig engines see it
 	handlebars.registerHelper('get_type', function(value){
-		if( [null, undefined].includes(value) ) return `${value}`.toLowerCase();
+		if( [null, undefined].includes(value) ) return 'null';
 		return Object.prototype.toString.call(value).slice(8, -1).toLowerCase();
 	});
 
