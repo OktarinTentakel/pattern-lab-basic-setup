@@ -49,7 +49,15 @@ production-ready code in this regard, we decided on JavaScript modules and SCSS 
 TypeScript and indented syntax if needed (or removed).
 
 **Heads-up:** Pattern Lab 6.1 is its last release line, and npm marks it as no longer supported. It still does its
-job well, and this setup patches the few things that got in its way (see `project/patches/`).
+job well, and this setup patches the few things that got in its way (see `project/patches/`). Two console messages
+from its UI it leaves be, since fixing them would mean patching minified bundles:
+
+- **"Permissions policy violation: unload is not allowed"** from `patternlab-viewer.modern.js`: Pattern Lab's viewer
+  listens for `unload` in the pattern iframe to catch links to missing patterns, which Chrome blocks. It costs nothing
+  but that check: a broken link shows the server's 404 instead of Pattern Lab's own.
+- **"Failed parsing 'srcset'", "Dropped srcset candidate" and a 404 for `{{ static_url(...) }}`** when a pattern's
+  code panel opens: besides the highlighted template it shows, the panel renders an unused copy of the raw template
+  as HTML, so the browser tries to load the images in it. Harmless, the panel shows the right code.
 
 
 
