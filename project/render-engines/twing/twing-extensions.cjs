@@ -46,7 +46,7 @@ function toPlainObject(value){
 
 
 
-// a root-absolute path ("/css/app.css") below STATIC_PATH (e.g. "/pattern-lab-basic-setup"), for a build served
+// a root-absolute path ("/css/app.css") below STATIC_PATH (e.g. "/static/pattern-lab"), for a build served
 // from a subfolder; everything else (relative, protocol-relative, full URLs, no string) as it is
 function toStaticUrl(filePath){
 	if( (typeof filePath !== 'string') || !/^\/(?!\/)/.test(filePath) ) return filePath;

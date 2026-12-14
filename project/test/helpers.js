@@ -39,7 +39,15 @@ const
 	TEST_DIR = path.dirname(fileURLToPath(import.meta.url)),
 	ROOT_DIR = path.resolve(TEST_DIR, '..'),
 	// what a build reads; public/ and dependencyGraph.json are what it writes
-	PROJECT_FILES = ['package.json', 'patternlab-config.json', 'tasks.js', 'tasks', 'render-engines', 'source'],
+	PROJECT_FILES = [
+		'package.json',
+		'package-lock.json',
+		'patternlab-config.json',
+		'tasks.js',
+		'tasks',
+		'render-engines',
+		'source',
+	],
 	TWIG_RENDERER = path.join(TEST_DIR, 'twig-renderer.php')
 ;
 

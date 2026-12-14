@@ -1,14 +1,16 @@
 Pattern Lab Basic Setup
 =======================
+
 by Sebastian Schlapkohl
 
 > a blueprint implementation of a complete Pattern Lab setup to be used
-> when starting a new project using ES6, SCSS and Twig (and, sadly, a little bit PHP)
+> when starting a new project using modern JavaScript, SCSS and Twig (or Handlebars, if you must)
 
 
 
-What is this?
+What Is This?
 -------------
+
 Starting a new Pattern Lab is tedious. It seemingly involves 321 steps, starting with docker setup, getting
 the dependencies together, thinking about a task runner, source compilation, watchers, a dev server, logging,
 and so on and so forth. Not even mentioning reading docs for a day to find sane default configs for everything.
@@ -19,13 +21,14 @@ for your own project.
 
 
 
-What is a Pattern Lab?
+What Is a Pattern Lab?
 ----------------------
+
 A [Pattern Lab](https://patternlab.io/) is a browsable collection of UI components, which can be used to build a
 website or web application.
 
-Usually a Pattern Lab is built according to [atomic design](http://atomicdesign.bradfrost.com/) principles and consists
-of atoms, molecules, organisms, which, in turn, are used to build templates and pages.
+Usually a Pattern Lab is built according to [atomic design](https://atomicdesign.bradfrost.com/) principles and
+consists of atoms, molecules, organisms, which, in turn, are used to build templates and pages.
 
 These categories are presented as such in the Pattern Lab, and thereby describe a way of building a website
 using reusable and recombinable elements of rising complexity. Additionally, the Pattern Lab is a place for
@@ -33,7 +36,7 @@ documentation, manual as well as automatically generated things like an element 
 
 Originally, the Pattern Lab was never meant to produce production-ready code, but in practice, at least the compiled
 JS and CSS are written for production use, while the templates remain a blueprint for CMS-implementations. To stay
-close to most industry standards, we chose Twig as the templating engine here since this dialect is
+close to most industry standards, we chose Twig as the templating language here since this dialect is
 widespread in many implementations.
 
 Data is represented as JSON files in Pattern Lab, allowing for modeling pattern-consumable data in a way
@@ -41,13 +44,16 @@ that backend developers can easily understand and adapt, while also offering the
 pattern variants in the Pattern Lab, by just defining different data files, using the same template.
 
 Style and script languages are not really part of the Pattern Lab idea, but since we aim to provide
-production-ready code in this regard, we decided on ES6 and SCSS as dialects using
-[Esbuild](https://esbuild.github.io/) and [Dart-Sass](https://sass-lang.com/), which can easily be switched to
-TypeScript and indented Syntax if needed (or removed).
+production-ready code in this regard, we decided on JavaScript modules and SCSS as dialects using
+[esbuild](https://esbuild.github.io/) and [Dart Sass](https://sass-lang.com/), which can easily be switched to
+TypeScript and indented syntax if needed (or removed).
+
+**Heads-up:** Pattern Lab 6.1 is its last release line, and npm marks it as no longer supported. It still does its
+job well, and this setup patches the few things that got in its way (see `project/patches/`).
 
 
 
-How do I start my own Pattern Lab based on this?
+How Do I Start My Own Pattern Lab Based on This?
 ------------------------------------------------
 
 Copy or fork this repository, run `make setup` (see below), then let the wizard do the chores:
@@ -63,32 +69,34 @@ Run it again whenever you like, it starts from what the files say now.
 Breakpoints, the browserslist and this readme stay yours to adapt (steps 3 and 7, and the browserslist in step 2).
 If you'd rather do everything by hand, these are the steps:
 
-1. Copy or fork this repository.
-2. Rename the project:
+1. **Copy or fork** this repository.
+2. **Rename the project:**
    - `compose.yml`: container and image names, `PROJECT` (the start-up banner draws it) and `DEVDOMAIN`
-   - `project/package.json`: name, description, author, license (and the `LICENSE` file), and the browserslist
+   - `project/package.json`: name, description, author, license (and the `LICENSE.md` file), and the browserslist;
+     the name also in the first two `name` entries of `project/package-lock.json`
    - `project/source/app/env/defines.js`: `PROJECT_NAME`, and `PROJECT_NAMESPACE`, lower snake-case, for everything
      that must be globally unique; the config global in `project/source/_meta/_head.twig` follows it in upper case
-3. Set your breakpoints in `ishViewportRange` in `project/patternlab-config.json`, and other options as
+3. **Set your breakpoints** in `ishViewportRange` in `project/patternlab-config.json`, and other options as
    [Pattern Lab's documentation](https://patternlab.io/docs/editing-the-configuration-options/) describes.
-4. Delete `HANDOFF.md`, which only this template's key decrypts, and keep or drop its encryption as "Handoffs in Your
-   Own Project" in `AGENTS.md` describes; drop the rules marked as template only there.
-5. Keep `.github/workflows/pages.yml` and enable GitHub Pages with "GitHub Actions" as source, or delete it.
-6. Replace the demo patterns and their dummy images in `project/patternlab-config.json` with your own; keep the
+4. **Delete `HANDOFF.md`,** which only this template's key decrypts, and keep or drop its encryption as "Handoffs in
+   Your Own Project" in `AGENTS.md` describes; drop the rules marked as template only there.
+5. **Keep `.github/workflows/pages.yml`** and enable GitHub Pages with "GitHub Actions" as source, or delete it.
+6. **Replace the demo patterns** and their dummy images in `project/patternlab-config.json` with your own; keep the
    `//###[ PATTERNS ]` header in `project/source/styles/index.scss`, `make create-pattern` lists stylesheets below it.
-7. Make this readme your project's.
+7. **Make this readme your project's.**
 
 
 
-Development environment
+Development Environment
 -----------------------
+
 
 ### Setup
 
 To get the project up and running, you'll need Docker with the `docker compose`-CLI-tool, Make and git. That's it,
-everything else runs inside the container.
+everything else, Node included, runs inside the container.
 
-[Docker Versions](https://www.docker.com/community-edition#/download)
+[Get Docker](https://docs.docker.com/get-started/get-docker/)
 
 To create the dev environment, switch to the root folder of the project (where the `Makefile` is located) and run
 
@@ -106,10 +114,45 @@ Every routine action is a make target; to see them all, just run
 make
 ```
 
+
+
+### Project Layout
+
 The repo consists of two code levels:
-- the "host" level, which is everything above `/project`, which defines the IDE and host context
-- and the "project" level, which is everything inside `/project`, which gets mounted into the container and
-  contains all the actual project files and code; this is where you write code and docker does its thing
+
+- **The "host" level** is everything above `project/`: the Docker setup, the `Makefile`, git hooks, CI workflows and
+  docs. It defines the environment, nothing in here runs inside the container.
+- **The "project" level** is everything inside `project/`, which gets mounted into the container and contains all the
+  actual project files and code; this is where you write code and Docker does its thing.
+
+Inside `project/`, the places worth knowing:
+
+- **`source/_patterns/`:** the patterns, one folder per atomic level. A pattern is a set of files sharing one base
+  name: the template, its data (variants as `name~variant.json`), its docs with front matter, its stylesheet and,
+  where it has behavior, its script.
+- **`source/app/` and `source/styles/`:** the entries for scripts (`index.js`) and styles (`index.scss`), plus
+  everything global; every pattern stylesheet is listed in `index.scss`.
+- **`source/_meta/` and `source/_data/`:** the head and foot around every pattern page, and data for all templates.
+- **`render-engines/`:** one folder per template engine, with its config and extensions (see below).
+- **`tasks.js` and `tasks/`:** the task runner behind every make target and its modules.
+- **`test/`:** the test suite.
+- **`patches/`:** fixes for dependencies, applied after every install. Each one names the exact version it fits, and
+  an install fails loudly once that version changes, so check whether the fix is still needed then.
+- **`public/`:** the build output, never edited, never committed.
+
+
+
+### Environments
+
+Everything is built for one of three environments, chosen once per run and available in scripts and styles as
+`C__ENVIRONMENT__`:
+
+- **`dev`:** local development with the dev server, watchers and live reload (`make start`).
+- **`pl`:** the static Pattern Lab, hostable anywhere (`make build`).
+- **`prod`:** production assets for a CMS, without the Pattern Lab's helpers (`make build-prod`).
+
+Branch on that constant whenever code should only exist in some of them, and nothing meant for the Pattern Lab
+alone ends up in production.
 
 
 
@@ -128,12 +171,15 @@ If port 443 is already taken on your machine, pick another one with `make start 
 URL below. Tired of waving the certificate warning through? `make start PROTOCOL=http` serves plain http on port 80
 (or on your `PORT`) instead.
 
-The Pattern Lab is automatically started in "incremental" mode, which means that everything gets built cleanly
-once on startup, and from then on, we only try to build things that actually changed.
+The Pattern Lab runs in "incremental" mode: everything gets built cleanly once on startup, and from then on, a
+changed pattern only rebuilds itself and the patterns using it. Deleted patterns and changes in `_meta` or `_data`
+rebuild the whole Pattern Lab, since its incremental mode can't see those. Scripts and stylesheets rebuild their
+bundle, and the browser reloads (stylesheets even without a full page reload). Changes to the tasks, the config or
+`data.json` restart the dev server on their own.
 
 After startup, the Pattern Lab should be available at
 
-```
+```text
 https://pattern-lab-basic-setup.local-development.com
 ```
 
@@ -141,18 +187,18 @@ https://pattern-lab-basic-setup.local-development.com
 
 Make sure to add this domain to your hosts file
 
-```
+```text
 127.0.0.1    pattern-lab-basic-setup.local-development.com
 ```
 
 and restart your browser afterward to make this change take effect.
 
-Hint: since we are using a *self-signed certificate*, you will see a warning screen on first access, which you have
-to skip to load the Pattern Lab.
+**Hint:** since we are using a *self-signed certificate*, you will see a warning screen on first access, which you
+have to skip to load the Pattern Lab.
 
 
 
-### Managing the Docker container
+### Managing the Docker Container
 
 Terminate execution with `CTRL+C` in the terminal window, where the container is running.
 
@@ -180,7 +226,7 @@ The container runs as your own user, so everything it writes into `project/` bel
 
 
 
-### Creating patterns
+### Creating Patterns
 
 No need to copy and rename a pattern's files by hand:
 
@@ -194,14 +240,15 @@ listed in `source/styles/index.scss`. Nothing that exists is ever overwritten. A
 
 
 
-### Make targets
+### Make Targets
 
 We have prepared all basic project actions as make targets in the `Makefile`, `make` lists them with a short
-description each. You may add a `/local` folder for testing things locally. This folder will not be checked in.
+description each. You may add a `local/` folder at the root for testing things locally. This folder will not be
+checked in.
 
 
 
-### Managing dependencies
+### Managing Dependencies
 
 To add a dependency, use either `make attach-shell` or `make open-shell` to open a bash in the app container and
 simply add the dependency directly with npm:
@@ -212,8 +259,9 @@ npm install --save-dev mypackagename
 
 This will automatically update `node_modules`, `package.json` and `package-lock.json`.
 
-Heads-up: npm writes `package.json` back in its own format, dropping the spacing and order the file has. If you care
-about that as much as we do, copy the file before, restore it after, and add the one new line by hand.
+**Heads-up:** npm writes `package.json` back in its own format, dropping the spacing, order and comments the file
+has. If you care about that as much as we do, copy the file before, restore it after, and add the one new line by
+hand.
 
 If other people have added dependencies, don't worry, starting or building the project automatically checks
 dependencies and installs if necessary. If you'd like to trigger an install manually, use
@@ -226,18 +274,17 @@ make install
 `make update-browserslist` refreshes the browser data behind the browserslist.
 
 Always check and adapt your version definition strings in `package.json` after adding a dependency:
-- `^` is for minor updates, which might break things in edge cases, so use this only for runtime packages
-  of the development environment, such as logging and file system tool
-- `~` is for patch updates, which should not break anything, so use this for dev packages, which generated code
-  which gets shipped to the client, such as postcss, terser, esbuild, etc.
-- use fixed versions for client packages, that are delivered to the client directly, these should not change in any
-  way if you did not plan for it, because this might break your app on the client side
-  (it might also be a good idea to use fixed versions for things that are central to the project and are not
-  easily tested or might include client code somewhere hidden, such as the Pattern Lab packages themselves)
+
+- **`~` for tooling:** everything that only runs on your machine or in CI (esbuild, Sass, postcss, the test runner)
+  takes patch updates, which should not break anything.
+- **Exact versions for client packages:** everything delivered to the browser should not change in any way you did
+  not plan for, because this might break your app on the client side. These live under `@client/`, see below.
+- **Security fixes for pinned packages:** Pattern Lab pins some of its dependencies exactly. If one of them has a
+  known vulnerability, the commented `overrides` in `package.json` lift it, within the same major version only.
 
 
 
-### @client package separation
+### @client Package Separation
 
 It may be a good idea to generally split node and client packages up.
 
@@ -259,21 +306,24 @@ frequently because of the aforementioned problems. That is very unpractical for 
 use the version fitting its purpose, since they are used for different things on very different machines, even if it is
 the same package under the hood.
 
-So I generally propose separating all npm packages, that are delivered to the client directly in any way into a specific
-`@client` package in `node_modules` using fixed versioning for these (I originally got the idea when I transitioned)
-from Bower to NPM, reading the Bower team's [ideas](https://bower.io/blog/2017/how-to-migrate-away-from-bower/) about
-this.
+So I generally propose separating all npm packages, that are delivered to the client directly in any way, into a
+specific `@client` package in `node_modules`, using fixed versioning for these (I originally got the idea when I
+transitioned from Bower to NPM, reading the Bower team's
+[ideas](https://bower.io/blog/2017/how-to-migrate-away-from-bower/) about this).
 
 So, I propose to generally use an alias location for client packages, such as this:
 
 ```json
 {
-    "dependencies": {
-        "@client/dompurify": "npm:dompurify@3.0.5",
-        "@client/lodash-es": "lodash/lodash#4.17.21-es"
-    }
+	"dependencies" : {
+		"@client/core-js" : "npm:core-js@3.51.0",
+		"@client/dompurify" : "npm:dompurify@3.0.5"
+	}
 }
 ```
+
+Scripts then import them by that name: `source/app/index.js` pulls in a core-js polyfill as an example, with a
+comment on when you can drop it.
 
 
 
@@ -291,26 +341,26 @@ To add a new image type, define the new type in `patternlab-config.json` under `
 
 For example:
 
-```
+```json
 "configs" : [
-    {
-        "name" : "asset",
-        "small" : {
-            "width" : 100,
-            "height" : 100,
-            "text" : "100 x 100 - 1:1"
-       },
-       "medium" : {
-           "width" : 400,
-           "height" : 300,
-           "text" : "400 x 300 - 4:3"
-       },
-       "large" : {
-           "width" : 1600,
-           "ar" : "16/9",
-           "text" : "1600 x 900 - 16:9"
-       }
-    }
+	{
+		"name" : "asset",
+		"small" : {
+			"width" : 100,
+			"height" : 100,
+			"text" : "100 x 100 - 1:1"
+		},
+		"medium" : {
+			"width" : 400,
+			"height" : 300,
+			"text" : "400 x 300 - 4:3"
+		},
+		"large" : {
+			"width" : 1600,
+			"ar" : "16/9",
+			"text" : "1600 x 900 - 16:9"
+		}
+	}
 ]
 ```
 
@@ -327,7 +377,7 @@ Based on these pattern variant JSON data examples
 
 ```json
 {
-    "image" : "asset"
+	"image" : "asset"
 }
 ```
 
@@ -335,31 +385,31 @@ or manually
 
 ```json
 {
-    "image" : {
-        "alt": "asset",
-        "image": {
-            "small": "/img/dummy-images/asset-small.png",
-            "small2x": "/img/dummy-images/asset-small@2x.png",
-            "medium": "/img/dummy-images/asset-medium.png",
-            "medium2x": "/img/dummy-images/asset-medium@2x.png",
-            "large": "/img/dummy-images/asset-large.png",
-            "large2x": "/img/dummy-images/asset-large@2x.png"
-        }
-    }
+	"image" : {
+		"alt" : "asset",
+		"sources" : {
+			"small" : "/img/dummy-images/asset-small.png",
+			"small2x" : "/img/dummy-images/asset-small@2x.png",
+			"medium" : "/img/dummy-images/asset-medium.png",
+			"medium2x" : "/img/dummy-images/asset-medium@2x.png",
+			"large" : "/img/dummy-images/asset-large.png",
+			"large2x" : "/img/dummy-images/asset-large@2x.png"
+		}
+	}
 }
 ```
 
 we can use dummy images transparently in our templates like this:
 
 ```twig
-{{ pattern('atoms/content-image', {image : content_image('asset')}) }}
+{{ pattern('atoms/content-image', content_image(image)) }}
 ```
 
 What we did here:
 
-We wrote twig helpers to automatically handle dummy images transparently.
+We wrote template helpers to automatically handle dummy images transparently.
 
-Both JSONs are valid, but if the helper function gets a string as the parameter, it automatically builds a JSON
+Both JSONs are valid, but if the helper function gets a string as the parameter, it automatically builds an object
 of the second type with the standard format for dummy images and returns this, whereas if the parameter is not a
 string, it will be used as-is.
 
@@ -376,7 +426,7 @@ To make it even more comfortable, we added this behavior automatically to the "c
 
 
 
-### Extending the render engine
+### Extending the Render Engine
 
 You may add new functionality to the render engines by adding stuff to the extension files inside the
 `project/render-engines` folder:
@@ -386,11 +436,12 @@ You may add new functionality to the render engines by adding stuff to the exten
 - `render-engines/handlebars/handlebars-extensions.cjs` for Pattern Lab's own Handlebars engine
 
 The engines offer the same helpers under the same names, so patterns keep working when you switch. If you add one,
-add it to the others as well, or your patterns are bound to a single engine from then on.
+add it to the others as well, or your patterns are bound to a single engine from then on. `test/extensions.test.js`
+renders every helper in every engine and expects the same output, so a case there keeps them honest.
 
 
 
-### Using other template engines
+### Using Other Template Engines
 
 By default, this project uses a Twig renderer based on Node, called ["Twing"](https://twing.nightlycommit.com/),
 but if you'd rather go with the original Twig in PHP or with Handlebars, that's one command:
@@ -412,7 +463,7 @@ project's `patternlab-config.json` on every run (see `tasks/engine.js`).
 #### Twig
 
 Renders the same templates with Twig itself, in PHP, through a small PHP server the engine starts on its own.
-Nothing to convert, the demo patterns render the same as with Twing. Heads-up: `@pattern-lab/engine-twig-php` is
+Nothing to convert, the demo patterns render the same as with Twing. **Heads-up:** `@pattern-lab/engine-twig-php` is
 deprecated on npm, just like Pattern Lab itself, and only accepts its config under the key `twig-php`, which is why
 `render-engines/twig/patternlab-config.json` still uses that name.
 
@@ -426,13 +477,14 @@ the defaults lack this project's styles and scripts.
 
 
 
-Building and deployment
+Building and Deployment
 -----------------------
 
-### For the Pattern Lab itself
 
-To generate the static artifact of the Pattern Lab itself in `/public`, which can be statically hosted anywhere
-and contains the complete Pattern Lab as a website, use
+### For the Pattern Lab Itself
+
+To generate the static artifact of the Pattern Lab itself in `project/public/`, which can be statically hosted
+anywhere and contains the complete Pattern Lab as a website, use
 
 ```bash
 make build
@@ -440,9 +492,9 @@ make build
 
 
 
-### For production
+### For Production
 
-To generate production-ready assets for a CMS in `/public`, use
+To generate production-ready assets for a CMS in `project/public/`, use
 
 ```bash
 make build-prod
@@ -450,7 +502,7 @@ make build-prod
 
 
 
-### Serving from a subfolder
+### Serving from a Subfolder
 
 Both builds link their static files (styles, scripts, fonts, images) root-absolute, as `/css/app.css`. If they are
 served from a folder instead, say the Pattern Lab on a project page, or the production assets wherever your CMS puts
@@ -476,7 +528,7 @@ The dev server always serves at the root and refuses a `STATIC_PATH`.
 
 
 
-### Published demo
+### Published Demo
 
 `.github/workflows/pages.yml` builds the Pattern Lab on every push to `main` (or when started by hand in the
 Actions tab) and publishes it on GitHub Pages, below the repository's name as `STATIC_PATH`. Pages has to be enabled
@@ -485,7 +537,7 @@ an empty value in the workflow.
 
 
 
-### Before committing
+### Before Committing
 
 To build every environment in one go and run the tests, making sure nothing breaks, use
 
@@ -493,6 +545,10 @@ To build every environment in one go and run the tests, making sure nothing brea
 make compile
 ```
 
-It builds the production assets first and the Pattern Lab last, so the Pattern Lab is what stays in `/public`. The
-tests alone run with `make run-tests`; they build in temporary copies of the project, so your `/public` stays as it
-is. The Twig engine's tests need PHP and only run on an image built for it (`make use-engine ENGINE=twig`).
+It builds the production assets first and the Pattern Lab last, so the Pattern Lab is what stays in `project/public/`.
+The tests alone run with `make run-tests`; they build in temporary copies of the project, so your `project/public/`
+stays as it is. The Twig engine's tests need PHP and only run on an image built for it (`make use-engine
+ENGINE=twig`).
+
+On GitHub, `.github/workflows/test.yml` does the same for every push and pull request: the tests (Twig's included,
+since the runner brings PHP) and both builds.

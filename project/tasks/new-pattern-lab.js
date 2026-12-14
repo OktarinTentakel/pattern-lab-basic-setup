@@ -25,8 +25,8 @@ const
 	FILES = {
 		compose : 'compose.yml',
 		makefile : 'Makefile',
-		license : 'LICENSE',
-		readme : 'readme.md',
+		license : 'LICENSE.md',
+		readme : 'README.md',
 		agents : 'AGENTS.md',
 		claude : 'CLAUDE.md',
 		handoff : 'HANDOFF.md',
@@ -457,6 +457,7 @@ export function renameProject(repositoryDir, setup, rename){
 		fJsonString = value => JSON.stringify(value),
 		composePath = path.join(repositoryDir, FILES.compose),
 		packagePath = path.join(ROOT_DIR, 'package.json'),
+		lockPath = path.join(ROOT_DIR, 'package-lock.json'),
 		definesPath = path.join(APP_DIR, 'env', 'defines.js'),
 		licensePath = path.join(repositoryDir, FILES.license)
 	;
@@ -477,6 +478,24 @@ export function renameProject(repositoryDir, setup, rename){
 		),
 		source
 	));
+
+	// npm ci (make install) takes the lock as it is, so its root entries would keep the old name until an npm install
+	if( fs.existsSync(lockPath) ){
+		fChange(lockPath, source => {
+			const result = replaceGroup(
+				source,
+				/^\t"name": ("(?:[^"\\]|\\.)*")/m,
+				fJsonString(rename.slug),
+				'"name" in package-lock.json'
+			);
+			return replaceGroup(
+				result,
+				/^\t\t"": \{\n\t\t\t"name": ("(?:[^"\\]|\\.)*")/m,
+				fJsonString(rename.slug),
+				'root package "name" in package-lock.json'
+			);
+		});
+	}
 
 	fChange(definesPath, source => {
 		const result = replaceGroup(source, /PROJECT_NAME = '([^']*)'/, rename.name, 'PROJECT_NAME');
@@ -507,7 +526,7 @@ export function renameProject(repositoryDir, setup, rename){
 			source,
 			/^Copyright \(c\) (.*)$/m,
 			`${new Date().getFullYear()} ${rename.author}`,
-			'copyright line in LICENSE'
+			`copyright line in ${FILES.license}`
 		));
 	}
 
@@ -634,9 +653,13 @@ export function dropHandoffFrame(repositoryDir){
 		changedPaths.push(FILES.hooks);
 	}
 
-	manualSteps.push(
-		...listMentions(repositoryDir, [FILES.agents, FILES.claude, FILES.readme], ['HANDOFF.md'], 'mentions HANDOFF.md')
-	);
+	// rules and descriptions around the frame are prose, worded freely, so they are only pointed at
+	manualSteps.push(...listMentions(
+		repositoryDir,
+		[FILES.agents, FILES.claude, FILES.readme],
+		['HANDOFF.md', 'git-crypt', 'git hooks'],
+		'mentions HANDOFF.md, git-crypt or the git hooks'
+	));
 
 	return {changedPaths, manualSteps};
 }

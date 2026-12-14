@@ -1,7 +1,7 @@
 Agents
 ======
 
-Guidance for coding agents (and humans who like checklists) working on this project. Read `readme.md` for what it is
+Guidance for coding agents (and humans who like checklists) working on this project. Read `README.md` for what it is
 and how to start your own project from it, and `HANDOFF.md` for where things stand.
 
 This file comes along when someone starts their own project from this template, and its rules are meant to hold there
@@ -180,7 +180,9 @@ Delete `HANDOFF.md` first, then pick one:
 
 - **Keep the frame:** `git-crypt init` in your project, export your key and keep it outside the repository; from then
   on your `HANDOFF.md` is encrypted like this one.
-- **Drop the frame:** remove the `HANDOFF.md` line from `.gitattributes`, delete `.githooks/` and the `handoff` job in
-  `.github/workflows/test.yml`, run `git config --unset core.hooksPath`, remove the `REPOSITORY` targets and the
-  hooks and handoff lines of `setup` from the `Makefile`, and drop the Handoff sections from this file and
-  `CLAUDE.md`.
+- **Drop the frame:** remove the `HANDOFF.md` line and its comment from `.gitattributes` (delete the file if nothing
+  is left), delete `.githooks/` and the `handoff` job in `.github/workflows/test.yml`, run `git config --unset
+  core.hooksPath`, remove the `REPOSITORY` targets and the hooks and handoff lines of `setup` from the `Makefile`
+  (its help text included), drop the Handoff sections from this file and `CLAUDE.md`, and reword what still mentions
+  `HANDOFF.md`, git-crypt or the git hooks here and in the readme. `make setup-new-pattern-lab` makes these edits and
+  lists the rest.

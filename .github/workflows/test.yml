@@ -5,7 +5,7 @@ on:
    pull_request:
 
 jobs:
-   # Node as in docker/pattern-lab/dockerfile; both environments must build with the default engine, as `make compile`
+   # Node as in docker/pattern-lab/Dockerfile; both environments must build with the default engine, as `make compile`
    # asks locally. The runner has PHP, so Twig's tests run here, while they skip in an image without it.
    test:
       runs-on: ubuntu-latest

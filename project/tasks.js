@@ -235,7 +235,7 @@ function showStartUpDisplay(){
 
 
 
-// a folder like "/pattern-lab-basic-setup", or nothing; the dev server always serves public/ at the root
+// a folder like "/static/pattern-lab", or nothing; the dev server always serves public/ at the root
 function assertStaticPath(){
 	if( STATIC_PATH === '' ) return;
 
@@ -245,7 +245,7 @@ function assertStaticPath(){
 
 	// also keeps quotes out, which would break the Sass and esbuild values it is injected as
 	if( !/^(\/[\w.~-]+)+$/.test(STATIC_PATH) ){
-		throw new Error(`tasks | STATIC_PATH "${STATIC_PATH}" is no folder like "/pattern-lab-basic-setup"`);
+		throw new Error(`tasks | STATIC_PATH "${STATIC_PATH}" is no folder like "/static/pattern-lab"`);
 	}
 }
 
@@ -394,12 +394,15 @@ function watch(server, engine, patternLab){
 		};
 
 		// what a changed file needs, by its extension; null for files no build reads
-		const fFindRebuild = targetPath => {
+		const fFindRebuild = (event, targetPath) => {
 			if( patternLabExtensions.includes(path.extname(targetPath).slice(1)) ){
+				// Pattern Lab's incremental mode only notices pattern files that are there, see renderPatternLab()
+				const isIncremental = (event !== 'unlink') && targetPath.startsWith(`${PATTERNS_DIR}${path.sep}`);
+
 				return async () => {
-					await renderPatternLab(patternLab);
+					await renderPatternLab(patternLab, {isIncremental});
 					server.reload();
-					return 'rebuilt pattern lab, reloading';
+					return isIncremental ? 'rebuilt changed patterns, reloading' : 'rebuilt pattern lab, reloading';
 				};
 			}
 
@@ -427,7 +430,7 @@ function watch(server, engine, patternLab){
 		new Watcher(WATCHED_DIRS, WATCHER_CONFIG, (event, targetPath) => {
 			if( !WATCHER_EVENTS.includes(event) ) return;
 
-			const fRebuild = fFindRebuild(targetPath);
+			const fRebuild = fFindRebuild(event, targetPath);
 			if( fRebuild === null ) return;
 
 			const eventMessage = `${event}@${toProjectPath(targetPath)}`;

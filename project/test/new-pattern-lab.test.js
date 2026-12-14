@@ -241,7 +241,7 @@ fTest('renames the project wherever its names are written, and runs again withou
 	const {wizard, repositoryDir, fRead} = await prepareCopy(t);
 	const setup = wizard.readSetup(repositoryDir);
 	const packageBefore = fRead('project/package.json');
-	const hasCopyrightLine = /^Copyright \(c\) /m.test(fRead('LICENSE'));
+	const hasCopyrightLine = /^Copyright \(c\) /m.test(fRead('LICENSE.md'));
 
 	const {changedPaths, manualSteps} = wizard.renameProject(repositoryDir, setup, RENAME);
 
@@ -268,11 +268,15 @@ fTest('renames the project wherever its names are written, and runs again withou
 	t.deepEqual(fPick(packageAfter, false), fPick(packageBefore, false));
 	t.is(packageAfter.split('\n').length, packageBefore.split('\n').length);
 
+	const lock = JSON.parse(fRead('project/package-lock.json'));
+	t.is(lock.name, 'probe-patterns');
+	t.is(lock.packages[''].name, 'probe-patterns');
+
 	t.regex(fRead('project/source/app/env/defines.js'), /PROJECT_NAME = 'Probe Patterns'/);
 	t.regex(fRead('project/source/app/env/defines.js'), /PROJECT_NAMESPACE = 'probe_patterns'/);
 	t.true(fRead('project/source/_meta/_head.twig').includes('__PROBE_PATTERNS__CONFIG'));
 	if( hasCopyrightLine ){
-		t.regex(fRead('LICENSE'), new RegExp(`^Copyright \\(c\\) ${new Date().getFullYear()} Probe Author$`, 'm'));
+		t.regex(fRead('LICENSE.md'), new RegExp(`^Copyright \\(c\\) ${new Date().getFullYear()} Probe Author$`, 'm'));
 	}
 	t.true(manualSteps.some(step => step.includes('make create')));
 
@@ -284,14 +288,14 @@ fTest('renames the project wherever its names are written, and runs again withou
 
 fTest('leaves the license text to do by hand for a license other than MIT', async t => {
 	const {wizard, repositoryDir, fRead} = await prepareCopy(t);
-	const licenseBefore = fRead('LICENSE');
+	const licenseBefore = fRead('LICENSE.md');
 
 	const {manualSteps} = wizard.renameProject(repositoryDir, wizard.readSetup(repositoryDir), {
 		...RENAME,
 		license : 'UNLICENSED',
 	});
 
-	t.is(fRead('LICENSE'), licenseBefore);
+	t.is(fRead('LICENSE.md'), licenseBefore);
 	t.true(manualSteps.some(step => step.includes('UNLICENSED')));
 	t.is(JSON.parse(fRead('project/package.json')).license, 'UNLICENSED');
 });
@@ -301,6 +305,10 @@ fTest('leaves the license text to do by hand for a license other than MIT', asyn
 fTestWithHandoffFrame('takes out the handoff frame, keeping the rest of each file', async t => {
 	const {wizard, repositoryDir, fRead, fExists} = await prepareCopy(t);
 	const fCountSections = source => source.split('\n').filter(line => /^-{3,}$/.test(line)).length;
+
+	// prose about the frame outside its sections, which only gets pointed at
+	fs.appendFileSync(path.join(repositoryDir, 'README.md'), '\nCommits need git-crypt.\n');
+	const readmeProbeLine = fRead('README.md').split('\n').length - 1;
 	const agentsBefore = fRead('AGENTS.md');
 
 	const {manualSteps} = wizard.dropHandoffFrame(repositoryDir);
@@ -322,6 +330,7 @@ fTestWithHandoffFrame('takes out the handoff frame, keeping the rest of each fil
 	t.is(fCountSections(agents), fCountSections(agentsBefore) - 1);
 	t.false(fRead('CLAUDE.md').includes('HANDOFF.md'));
 	t.true(manualSteps.some(step => step.includes('core.hooksPath')));
+	t.true(manualSteps.some(step => step.startsWith('README.md still mentions') && step.includes(`${readmeProbeLine}`)));
 });
 
 
@@ -342,7 +351,7 @@ fTestWithPagesWorkflow('deletes the Pages workflow, naming what still mentions i
 	const {manualSteps} = wizard.deletePagesWorkflow(repositoryDir);
 
 	t.false(fExists('.github/workflows/pages.yml'));
-	t.true(manualSteps.every(step => step.startsWith('readme.md still mentions the Pages workflow')));
+	t.true(manualSteps.every(step => step.startsWith('README.md still mentions the Pages workflow')));
 });
 
 

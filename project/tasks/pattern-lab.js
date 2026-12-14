@@ -28,7 +28,8 @@ import {ROOT_DIR, META_DIR, PUBLIC_DIR} from './paths.js';
 
 const
 	BUILD_END_EVENT = 'patternlab-build-end',
-	// written by every build, read only by incremental builds, which "cleanPublic" in the config keeps off
+	// written by every build, read by incremental ones; a "cleanPublic" true in the config would turn those off for good,
+	// whatever renderPatternLab() asks for, so it stays false there
 	DEPENDENCY_GRAPH_FILE = path.join(ROOT_DIR, 'dependencyGraph.json'),
 	// core and the engines, each engine with its default meta templates in _meta/
 	PATTERN_LAB_PACKAGES_DIR = path.join(ROOT_DIR, 'node_modules', '@pattern-lab')
@@ -121,14 +122,21 @@ export async function createPatternLab(engine){
  * Builds the complete Pattern Lab into the public folder. Waits for Pattern Lab's end event, since its build()
  * resolves before the assets are copied.
  *
+ * A full build empties public/patterns/ and renders every pattern. An incremental one, Pattern Lab's own mode,
+ * renders only patterns whose files changed since their output was written, plus the patterns using them, as its
+ * dependency graph knows them; it sees nothing but pattern files, so changes to global data, meta templates or
+ * deleted patterns need a full build.
+ *
  * Pattern Lab only logs patterns that fail to render and builds the rest, so the build counts the errors it logs and
  * fails once it is done, with everything that did render in place.
  *
  * @param {Object} patternLab - from createPatternLab(), not building at the moment
+ * @param {Object} [options]
+ * @param {Boolean} [options.isIncremental=false] - render only what changed, after a full build of this instance
  * @throws {Error} what Pattern Lab throws for broken patterns or config, or the count of errors it logged
- * @returns {Promise<Number>} the number of patterns built, variants included
+ * @returns {Promise<Number>} the number of patterns known, variants included, rendered or not
  */
-export async function renderPatternLab(patternLab){
+export async function renderPatternLab(patternLab, {isIncremental=false}={}){
 	const
 		errorCountBefore = loggedErrorCount,
 		buildEnd = new Promise(resolve => {
@@ -136,7 +144,7 @@ export async function renderPatternLab(patternLab){
 		})
 	;
 
-	await patternLab.build({watch : false});
+	await patternLab.build({watch : false, cleanPublic : !isIncremental});
 	const builtPatternLab = await buildEnd;
 
 	// engines that cache compiled templates (Twing) offer reload(), so the next build sees changed ones

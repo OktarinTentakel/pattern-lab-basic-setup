@@ -2,9 +2,8 @@ services:
    dev:
       container_name: pattern-lab-basic-setup__dev
       build:
-         # the dockerfile copies nothing, so its own folder is all Docker needs to see, not the whole repository
+         # the Dockerfile copies nothing, so its own folder is all Docker needs to see, not the whole repository
          context: ./docker/pattern-lab
-         dockerfile: dockerfile
          # PHP for Twig; the Makefile passes ENGINE from the environment below, plain `docker compose build` gets the
          # default (a map, unlike the environment, so the Makefile's `- ENGINE=` finds only the line below)
          args:

@@ -111,8 +111,11 @@ install: ## installs dependencies exactly as the lock file says
 	@touch $(DEPENDENCIES)
 
 .PHONY: upgrade
-upgrade: ## updates dependencies within their ranges and refreshes the lock file
-	$(RUN_AS_HOST_USER) $(SERVICE) npm update
+# only releases at least 48 hours old: broken ones show up in the issue trackers by then, and a plain update would take
+# whatever the ranges allow, however fresh; the date comes from Node in the container, since host dates differ
+upgrade: ## updates dependencies within their ranges, skipping releases under 48 hours old
+	$(RUN_AS_HOST_USER) $(SERVICE) sh -c \
+		'npm update --before="$$(node --print "new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString()")"'
 
 .PHONY: list-outdated
 list-outdated: ## lists dependencies with newer versions available

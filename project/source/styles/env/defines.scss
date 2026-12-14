@@ -1,7 +1,7 @@
 //###[ ENVIRONMENT ]####################################################################################################
 
 $C__ENVIRONMENT__: 'dev' !default;
-// the folder static files are served from (STATIC_PATH, e.g. '/pattern-lab-basic-setup'), empty for the root
+// the folder static files are served from (STATIC_PATH, e.g. '/static/pattern-lab'), empty for the root
 $C__STATIC_PATH__: '' !default;
 
 
