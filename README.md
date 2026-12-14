@@ -74,7 +74,8 @@ It asks for your project's names and whether to keep the handoff frame, the Page
 current values as defaults, and changes nothing before you confirm. Afterwards it lists what is left to do by hand.
 Run it again whenever you like, it starts from what the files say now.
 
-Breakpoints, the browserslist and this readme stay yours to adapt (steps 3 and 7, and the browserslist in step 2).
+Breakpoints, the favicon, the browserslist and this readme stay yours to adapt (steps 3, 7 and 8, and the browserslist
+in step 2).
 If you'd rather do everything by hand, these are the steps:
 
 1. **Copy or fork** this repository.
@@ -91,7 +92,8 @@ If you'd rather do everything by hand, these are the steps:
 5. **Keep `.github/workflows/pages.yml`** and enable GitHub Pages with "GitHub Actions" as source, or delete it.
 6. **Replace the demo patterns** and their dummy images in `project/patternlab-config.json` with your own; keep the
    `//###[ PATTERNS ]` header in `project/source/styles/index.scss`, `make create-pattern` lists stylesheets below it.
-7. **Make this readme your project's.**
+7. **Replace the favicon:** draw your own `project/source/favicon.svg` and run `make render-favicon` (see "Favicon").
+8. **Make this readme your project's.**
 
 
 
@@ -431,6 +433,25 @@ To make it even more comfortable, we added this behavior automatically to the "c
 ```twig
 {{ pattern('atoms/content-image', image) }}
 ```
+
+
+
+### Favicon
+
+The tab icon is `project/source/favicon.svg`, with `project/source/favicon.ico` next to it as the fallback for
+browsers without SVG favicons. To use your own, replace the SVG (keep it square, and simple enough to read at 16
+pixels), then render the ICO from it:
+
+```bash
+make render-favicon
+```
+
+This renders the ICO at 16, 32 and 48 pixels, locally with sharp, the same bytes for the same SVG. Commit both files.
+If you'd rather draw the small sizes by hand, skip the target and drop in your own `favicon.ico`, it is used as it is.
+
+Every build copies both icons into `project/public/` and links them from Pattern Lab's viewer page, relative to it,
+so they work below any `STATIC_PATH` as well (`project/tasks/favicon.js`). Pattern pages opened on their own link them in
+`project/source/_meta/_head.twig`. Production builds leave the favicon to the CMS.
 
 
 

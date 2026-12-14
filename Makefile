@@ -175,6 +175,10 @@ compile: ## builds every environment and runs the tests in one go, before every 
 render-dummy-images: $(DEPENDENCIES) ## renders the missing dummy images configured in patternlab-config.json
 	$(RUN_AS_HOST_USER) $(SERVICE) npm run --silent render-dummy-images
 
+.PHONY: render-favicon
+render-favicon: $(DEPENDENCIES) ## renders project/source/favicon.ico from favicon.svg, after changing the icon
+	$(RUN_AS_HOST_USER) $(SERVICE) npm run --silent render-favicon
+
 # in the format of the engine in use
 .PHONY: create-pattern
 create-pattern: $(DEPENDENCIES) ## creates a new pattern, e.g. PATTERN=molecules/forms/search-field

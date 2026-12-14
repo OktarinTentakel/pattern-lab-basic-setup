@@ -19,6 +19,7 @@ import patternLabFactory from '@pattern-lab/core';
 import patternLabLogger from '@pattern-lab/core/src/lib/log.js';
 import {deleteAsync as del} from 'del';
 
+import {publishFavicon} from './favicon.js';
 import {log} from './log.js';
 import {ROOT_DIR, META_DIR, PUBLIC_DIR} from './paths.js';
 
@@ -119,8 +120,8 @@ export async function createPatternLab(engine){
 
 
 /**
- * Builds the complete Pattern Lab into the public folder. Waits for Pattern Lab's end event, since its build()
- * resolves before the assets are copied.
+ * Builds the complete Pattern Lab into the public folder, the favicon included (tasks/favicon.js). Waits for Pattern
+ * Lab's end event, since its build() resolves before the assets are copied.
  *
  * A full build empties public/patterns/ and renders every pattern. An incremental one, Pattern Lab's own mode,
  * renders only patterns whose files changed since their output was written, plus the patterns using them, as its
@@ -146,6 +147,8 @@ export async function renderPatternLab(patternLab, {isIncremental=false}={}){
 
 	await patternLab.build({watch : false, cleanPublic : !isIncremental});
 	const builtPatternLab = await buildEnd;
+	// every build writes the viewer page anew, and the end event waits for that (see patches/)
+	await publishFavicon();
 
 	// engines that cache compiled templates (Twing) offer reload(), so the next build sees changed ones
 	Object.values(builtPatternLab.engines)

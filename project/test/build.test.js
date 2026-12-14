@@ -65,9 +65,19 @@ test('the pl build renders every pattern, the scripts, the styles and the styleg
 
 	t.is(exitCode, 0, output);
 
-	['public/index.html', 'public/css/app.css', 'public/styleguide/css', 'public/favicon.ico'].forEach(file => {
+	[
+		'public/index.html',
+		'public/css/app.css',
+		'public/styleguide/css',
+		'public/favicon.ico',
+		'public/favicon.svg',
+	].forEach(file => {
 		t.true(exists(projectDir, file), file);
 	});
+	// the viewer page links the icons relative to itself, so they work below any STATIC_PATH
+	const viewerPage = fs.readFileSync(path.join(projectDir, 'public', 'index.html'), 'utf8');
+	t.true(viewerPage.includes('<link rel="icon" href="favicon.ico" sizes="32x32">'));
+	t.true(viewerPage.includes('<link rel="icon" href="favicon.svg" type="image/svg+xml"></head>'));
 	const pages = listExpectedPatternPages(projectDir);
 	t.true(pages.length > 0);
 	pages.forEach(page => {

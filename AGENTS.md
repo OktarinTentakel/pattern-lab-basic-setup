@@ -92,6 +92,8 @@ make.
 - **`make compile`:** builds every environment and runs the tests in one go; the Pattern Lab build is what stays in
   `project/public/`.
 - **`make render-dummy-images`:** renders missing dummy images configured in `patternlab-config.json`, locally.
+- **`make render-favicon`:** renders `source/favicon.ico` from `source/favicon.svg`, after the icon changed; builds
+  copy both and link them from the viewer page (`tasks/favicon.js`).
 - **`make create-pattern PATTERN=level/group/name`:** creates a pattern's template (in the active engine's format),
   data, docs and stylesheet, and lists the stylesheet in `source/styles/index.scss`; never overwrites.
 - **`make use-engine ENGINE=twing|twig|handlebars`:** switches the render engine (sets `ENGINE` in `compose.yml`,

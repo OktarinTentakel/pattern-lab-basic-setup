@@ -5,6 +5,7 @@
  * - start: build everything, serve public/ with live reload and rebuild on changes
  * - build: build the Pattern Lab, the scripts and the styles into public/, for the environment given with --environment
  * - render-dummy-images: render the missing placeholder images configured in patternlab-config.json
+ * - render-favicon: render source/favicon.ico from source/favicon.svg, see tasks/favicon.js
  * - create-pattern: create the pattern given with --pattern (e.g. molecules/forms/search-field), see
  *   tasks/pattern-scaffold.js
  * - setup-new-pattern-lab: turn the template into a project of its own, asking first, see tasks/new-pattern-lab.js
@@ -43,6 +44,7 @@ import {createPatternLab, renderPatternLab, clearBuildOutput} from './tasks/patt
 import {bundleScripts} from './tasks/scripts.js';
 import {compileStyles} from './tasks/styles.js';
 import {renderMissingDummyImages} from './tasks/dummy-images.js';
+import {renderFavicon} from './tasks/favicon.js';
 import {createPattern} from './tasks/pattern-scaffold.js';
 import {createPrompter} from './tasks/prompt.js';
 import {
@@ -468,6 +470,19 @@ function renderDummyImages(){
 
 
 
+function renderFaviconIco(){
+	return task('rendering the favicon', async ({setStatus, setOutput}) => {
+		setStatus('rendering');
+
+		const {filePath, sizes} = await renderFavicon();
+
+		setStatus('rendered');
+		setOutput(`rendered ${filePath} from favicon.svg, at ${sizes.map(size => `${size}px`).join(', ')}`);
+	});
+}
+
+
+
 // in the format of the engine in use; the dev server picks the new files up on its own
 function scaffoldPattern(){
 	return task(`creating pattern ${PATTERN}`, async ({setStatus, setOutput}) => {
@@ -604,6 +619,11 @@ try {
 			await renderDummyImages();
 		break;
 
+		case 'render-favicon':
+			showStartUpDisplay();
+			await renderFaviconIco();
+		break;
+
 		case 'create-pattern':
 			await scaffoldPattern();
 		break;
@@ -615,7 +635,7 @@ try {
 		default:
 			log.error(
 				`tasks | unknown task "${TASK}", choose one with `
-				+ '--task=start|build|render-dummy-images|create-pattern|setup-new-pattern-lab'
+				+ '--task=start|build|render-dummy-images|render-favicon|create-pattern|setup-new-pattern-lab'
 			);
 			process.exitCode = 1;
 		break;

@@ -21,6 +21,7 @@ import patternLabConfig from '../patternlab-config.json' with {type : 'json'};
 
 export const
 	ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
+	SOURCE_DIR = path.resolve(ROOT_DIR, patternLabConfig.paths.source.root),
 	PATTERNS_DIR = path.resolve(ROOT_DIR, patternLabConfig.paths.source.patterns),
 	META_DIR = path.resolve(ROOT_DIR, patternLabConfig.paths.source.meta),
 	DATA_DIR = path.resolve(ROOT_DIR, patternLabConfig.paths.source.data),

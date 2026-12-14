@@ -13,7 +13,7 @@ import {fileURLToPath} from 'node:url';
 
 import test from 'ava';
 
-import {ROOT_DIR, PATTERNS_DIR, PUBLIC_DIR, toProjectPath} from '../tasks/paths.js';
+import {ROOT_DIR, SOURCE_DIR, PATTERNS_DIR, PUBLIC_DIR, toProjectPath} from '../tasks/paths.js';
 
 
 
@@ -26,6 +26,7 @@ test('the root is the project folder, the one holding tasks.js', t => {
 
 
 test('folders resolve against the root, as the config names them', t => {
+	t.is(SOURCE_DIR, path.join(ROOT_DIR, 'source'));
 	t.is(PATTERNS_DIR, path.join(ROOT_DIR, 'source', '_patterns'));
 	t.is(PUBLIC_DIR, path.join(ROOT_DIR, 'public'));
 });
