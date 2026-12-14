@@ -9,9 +9,12 @@
 		<meta charset="UTF-8"/>
 		<meta name="viewport" content="width=device-width"/>
 
-		<link rel="stylesheet" href="/css/app.css?{{ cacheBuster }}" media="all"/>
+		<link rel="icon" href="{{ static_url('/favicon.ico') }}" sizes="32x32"/>
+		<link rel="icon" href="{{ static_url('/favicon.svg') }}" type="image/svg+xml"/>
 
-		<script src="/js/app.js?{{ cacheBuster }}" defer></script>
+		<link rel="stylesheet" href="{{ static_url('/css/app.css') }}?{{ cacheBuster }}" media="all"/>
+
+		<script src="{{ static_url('/js/app.js') }}?{{ cacheBuster }}" defer></script>
 
 		<script>
 			__PATTERN_LAB_BASIC_SETUP__CONFIG = {

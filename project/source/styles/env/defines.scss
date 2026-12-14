@@ -1,12 +1,15 @@
 //###[ ENVIRONMENT ]####################################################################################################
 
 $C__ENVIRONMENT__: 'dev' !default;
+// the folder static files are served from (STATIC_PATH, e.g. '/static/pattern-lab'), empty for the root
+$C__STATIC_PATH__: '' !default;
 
 
 
 //###[ PATHS ]##########################################################################################################
 
-$STATIC_PATH: '/';
+// root-absolute prefix for static files, ending in a slash
+$STATIC_PATH: '#{$C__STATIC_PATH__}/';
 
 
 

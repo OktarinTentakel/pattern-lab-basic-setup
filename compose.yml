@@ -1,0 +1,45 @@
+services:
+   dev:
+      container_name: pattern-lab-basic-setup__dev
+      build:
+         # the Dockerfile copies nothing, so its own folder is all Docker needs to see, not the whole repository
+         context: ./docker/pattern-lab
+         # PHP for Twig; the Makefile passes ENGINE from the environment below, plain `docker compose build` gets the
+         # default (a map, unlike the environment, so the Makefile's `- ENGINE=` finds only the line below)
+         args:
+            ENGINE: ${ENGINE_IN_USE:-twing}
+      image: oktarintentakel/pattern-lab-basic-setup
+      volumes:
+         - ./project:/project
+      working_dir: /project
+      # the host user, passed in by the Makefile, so files the container writes belong to whoever started it (on Linux
+      # hosts, root-owned output would block later builds and deploy pipelines); root without make
+      user: ${HOST_UID:-0}:${HOST_GID:-0}
+      # the host port is configurable, in case another stack already holds 443 (`make start PORT=8443`); inside, the
+      # server listens on 8443, which every container runtime allows a non-root user to bind
+      ports:
+         - ${PORT:-443}:8443
+      environment:
+         - TERM=xterm-256color
+         - LANG=C.UTF-8
+         - NODE_ENV=development
+         # the host user has no home and no name in the container (the synth-shell prompt shows the name)
+         - HOME=/tmp
+         - USER=${USER:-pattern-lab}
+         # Pattern Lab's update check only nags: its 6.1 line is the latest there is
+         - NO_UPDATE_NOTIFIER=true
+         - PROJECT=demo
+         - ENVIRONMENT=dev
+         # a folder in project/render-engines, switched with `make use-engine`, which also rebuilds the image for it
+         - ENGINE=twing
+         - HOST=0.0.0.0
+         - PORT=8443
+         # the port the browser sees, for the URLs the start-up banner prints
+         - PUBLIC_PORT=${PORT:-443}
+         # https with a self-signed certificate; `make start PROTOCOL=http` serves without one, on host port 80
+         - PROTOCOL=${PROTOCOL:-https}
+         - DEVDOMAIN=pattern-lab-basic-setup.local-development.com
+         # the folder a build's static files are served from, empty for the root
+         - STATIC_PATH=${STATIC_PATH:-}
+      # silent, so npm adds neither its script header nor a failure report when ctrl+c stops the server
+      command: npm run --silent start

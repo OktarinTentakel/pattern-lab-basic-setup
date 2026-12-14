@@ -16,7 +16,8 @@ class ConfigSingleton extends AbstractEnvSingleton {
 			{
 				debug : false,
 				explicitlyAllowConsoleLogging : false,
-				staticBase : '/',
+				// root-absolute prefix for static files, ending in a slash
+				staticPath : `${C__STATIC_PATH__}/`,
 			},
 			globalThis[`__${PROJECT_NAMESPACE.toUpperCase()}__CONFIG`]
 		);

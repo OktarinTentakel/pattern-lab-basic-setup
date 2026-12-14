@@ -23,9 +23,9 @@
 			{% set double_size_source = "#{breakpoint_name}2x" %}
 			<source
 				{% if sources[double_size_source] %}
-					srcset="{{ sources[breakpoint_name] }} 1x, {{ sources[double_size_source] }} 2x"
+					srcset="{{ static_url(sources[breakpoint_name]) }} 1x, {{ static_url(sources[double_size_source]) }} 2x"
 				{% else %}
-					srcset="{{ sources[breakpoint_name] }}"
+					srcset="{{ static_url(sources[breakpoint_name]) }}"
 				{% endif %}
 				media="(min-width: {{ BREAKPOINTS[breakpoint_name] }}px)"
 			/>
@@ -36,11 +36,11 @@
 		{% set double_size_source = "#{fallback_source}2x" %}
 		<img
 			{% if sources[double_size_source] %}
-				srcset="{{ sources[fallback_source] }} 1x, {{ sources[double_size_source] }} 2x"
+				srcset="{{ static_url(sources[fallback_source]) }} 1x, {{ static_url(sources[double_size_source]) }} 2x"
 			{% else %}
-				srcset="{{ sources[fallback_source] }}"
+				srcset="{{ static_url(sources[fallback_source]) }}"
 			{% endif %}
-			src="{{ sources[fallback_source] }}"
+			src="{{ static_url(sources[fallback_source]) }}"
 			alt="{{ alt }}"
 			{% if loading %}loading="{{ loading }}"{% endif %}
 			draggable="false"

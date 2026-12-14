@@ -1,6 +1,6 @@
 {
 	"cacheBust" : true,
-	"cleanPublic" : true,
+	"cleanPublic" : false,
 	"defaultPattern" : "all",
 	"defaultShowPatternInfo" : false,
 	"ishControlsHide" : {
@@ -34,7 +34,7 @@
 			3840
 		]
 	},
-	"//@logLevel" : "set to quiet, but implemented in tasks.js, where we route messages to the project's central logger",
+	"//@logLevel" : "set to quiet, since tasks/pattern-lab.js routes Pattern Lab's warnings and errors into the tasks' log",
 	"logLevel" : "quiet",
 	"outputFileSuffixes" : {
 		"rendered" : ".rendered",
@@ -74,7 +74,6 @@
 			"styles" : "./source/styles/"
 		}
 	},
-	"patternExtension" : "twig",
 	"patternStateCascade" : [
 		"inprogress",
 		"inreview",
@@ -98,25 +97,7 @@
 		"layout" : "horizontal",
 		"noViewAll" : false
 	},
-	"engines" : {
-		"handlebars" : {
-			"package" : "@pattern-lab/engine-handlebars",
-			"fileExtensions" : ["hbs"],
-			"extend" : "/project/render-engines/handlebars/handlebars-extensions.cjs"
-		},
-		"twig" : {
-			"package" : "/project/render-engines/twig/twig-engine.cjs",
-			"fileExtensions" : ["twig"],
-			"extend" : "/project/render-engines/twig/twig-extensions.cjs",
-			"namespaces" : {
-				"atoms" : "./source/_patterns/atoms",
-				"molecules" : "./source/_patterns/molecules",
-				"organisms" : "./source/_patterns/organisms",
-				"templates" : "./source/_patterns/templates",
-				"pages" : "./source/_patterns/pages"
-			}
-		}
-	},
+	"//@engines" : "patternExtension and engines come from render-engines/<engine>/patternlab-config.json, merged in by tasks/engine.js",
 	"uikits" : [
 		{
 			"name" : "uikit-workshop",
@@ -135,7 +116,6 @@
 
 	"additions" : {
 		"dummyImages" : {
-			"baseUrl" : "https://dummyimage.com/{width}x{height}/{background}/{foreground}.{extension}&text={text}",
 			"extension" : "png",
 			"colors" : {
 				"background" : {
